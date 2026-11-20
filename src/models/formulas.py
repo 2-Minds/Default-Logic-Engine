@@ -1,4 +1,4 @@
-from terms import Term, Variable, Constant
+from terms import Term, Variable
 
 class Formula:
     def to_string(self):
@@ -300,17 +300,3 @@ class ForAll(_Quantifier):
 
 class Exists(_Quantifier):
     operator = "∃"
-
-x = Variable("x")
-a = Constant("a")
-
-p = Predicate("P", [x])
-new_p = p.substitute({x: a})
-
-print("Original:", p.to_string())
-print("Substituted:", new_p.to_string())
-print("Equal formulas:", p == new_p)
-
-formulas = {p, new_p}
-print("Set size:", len(formulas))
-print("Original still unchanged:", p.arguments[0] == x)
