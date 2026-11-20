@@ -1,4 +1,4 @@
-from terms import Term, Variable
+from src.models.terms import Term, Variable
 
 class Formula:
     def to_string(self):
@@ -32,7 +32,7 @@ class Formula:
         )
 
     def __hash__(self):
-        return hash((type(self), tuple(self.__dict__.values())))
+        return hash((type(self), frozenset(self.__dict__.items())))
 
     def __repr__(self):
         attributes = ", ".join(
@@ -42,21 +42,50 @@ class Formula:
         return f"{type(self).__name__}({attributes})"
 
     def __setattr__(self, name, value):
-        if hasattr(self, name):
+        if getattr(self, "_frozen", False):
             raise AttributeError(
                 f"{type(self).__name__} attributes are immutable"
             )
         object.__setattr__(self, name, value)
 
+    def _freeze(self):
+        object.__setattr__(self, "_frozen", True)
+
+class Proposition(Formula):
+    def __init__(self, name):
+        Term.validate_name(name, "Proposition", "lower")
+        self.name = name
+        self._freeze()
+
+    def to_string(self):
+        return self.name
+
+    def get_variables(self):
+        return set()
+
+    def get_free_variables(self):
+        return set()
+
+    def get_all_bound_variables(self):
+        return set()
+
+    def get_constants(self):
+        return set()
+
+    def get_function_symbols(self):
+        return set()
+
+    def get_predicates(self):
+        return set()
+
+    def substitute(self, substitution):
+        Term.validate_substitution(substitution)
+        return self
 
 class Predicate(Formula):
 
     def __init__(self, name, arguments):
-        if not isinstance(name, str):
-            raise TypeError("Predicate name must be a string")
-
-        if not name.strip():
-            raise ValueError("Predicate name must not be empty")
+        Term.validate_name(name, "Predicate", "upper")
 
         try:
             arguments = tuple(arguments)
@@ -69,8 +98,11 @@ class Predicate(Formula):
 
         self.name = name
         self.arguments = arguments
+        self._freeze()
 
     def to_string(self):
+        if len(self.arguments) == 0:
+            return self.name
         return f'{self.name}({", ".join(arg.to_string() for arg in self.arguments)})'
 
     def get_variables(self):
@@ -114,6 +146,7 @@ class _Binary(Formula):
             raise TypeError(f"{type(self).__name__} operands must be {self.operand_type.__name__}")
         self.left = left
         self.right = right
+        self._freeze()
 
     def to_string(self):
         return f'({self.left.to_string()} {self.operator} {self.right.to_string()})'
@@ -147,6 +180,7 @@ class _Unary(Formula):
         if not isinstance(right, Formula):
             raise TypeError(f"{type(self).__name__} operand must be a Formula")
         self.right = right
+        self._freeze()
 
     def to_string(self):
         return f'({self.operator}{self.right.to_string()})'
@@ -192,6 +226,7 @@ class _Quantifier(Formula):
                 raise TypeError(f"{type(self).__name__} operands must be Variables")
         self.right = right
         self.variables = variables
+        self._freeze()
 
     def to_string(self):
         return f'{self.operator} {", ".join(variable.to_string() for variable in self.variables)} {self.right.to_string()}'
@@ -300,3 +335,17 @@ class ForAll(_Quantifier):
 
 class Exists(_Quantifier):
     operator = "∃"
+
+class Truth(Formula):
+    def __init__(self):
+        self._freeze()
+
+    def to_string(self):
+        return "⊤"
+
+class Falsity(Formula):
+    def __init__(self):
+        self._freeze()
+
+    def to_string(self):
+        return "⊥"

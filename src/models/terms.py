@@ -15,7 +15,7 @@ class Term:
         raise NotImplementedError
 
     def __setattr__(self, name, value):
-        if hasattr(self, name):
+        if getattr(self, "_frozen", False):
             raise AttributeError(
                 f"{type(self).__name__} attributes are immutable"
             )
@@ -33,13 +33,25 @@ class Term:
             if not isinstance(term, Term):
                 raise TypeError("Substitution values must be Terms")
 
+    @staticmethod
+    def validate_name(name, symbol_type, case=None):
+        if not isinstance(name, str):
+            raise TypeError(f"{symbol_type} name must be a string")
+
+        if not name.strip():
+            raise ValueError(f"{symbol_type} name must not be empty")
+
+        if case == "lower" and name != name.lower():
+            raise ValueError(f"{symbol_type} name must be lowercase")
+
+        if case == "upper" and not name[0].isupper():
+            raise ValueError(f"{symbol_type} name must start with an uppercase letter")
+
 class Variable(Term):
     def __init__(self, name):
-        if not isinstance(name, str):
-            raise TypeError('Variable name must be a string')
-        if not name.strip():
-            raise ValueError('Variable name must not be empty')
+        Term.validate_name(name, "Variable", "lower")
         self.name = name
+        object.__setattr__(self, "_frozen", True)
 
     def to_string(self):
         return self.name
@@ -77,6 +89,7 @@ class Constant(Term):
         if not name.strip():
             raise ValueError('A constant must not be empty')
         self.name = name
+        object.__setattr__(self, "_frozen", True)
 
     def to_string(self):
         return self.name
@@ -118,6 +131,7 @@ class FunctionTerm(Term):
                 raise TypeError('Function arguments must be Terms')
         self.name = name
         self.arguments = arguments
+        object.__setattr__(self, "_frozen", True)
 
     def to_string(self):
         args = ", ".join(arg.to_string() for arg in self.arguments)
