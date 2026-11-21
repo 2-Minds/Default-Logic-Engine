@@ -77,6 +77,20 @@ class DefaultRule:
     def is_ground(self) -> bool:
         return len(self.get_variables()) == 0
 
+
+    #apply a substitution to the entire default rule
+    def substitute(self, substitution):
+        return DefaultRule(
+            prerequisite=self.prerequisite.substitute(substitution),
+            justifications=frozenset(
+                justification.substitute(substitution)
+                for justification in self.justifications
+            ),
+            conclusion=self.conclusion.substitute(substitution),
+            name=self.name
+        )
+
+    
     #Format the rule into standard notation: (prerequisite:justifications)/(conclusion)
     def to_string(self) -> str:
         justifications = ",".join(

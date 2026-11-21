@@ -1,12 +1,22 @@
 from src.models.formulas import Formula
 from src.models.default_rule import DefaultRule
 
+
 class DefaultTheory:
-    def __init__(self,facts=None, defaults=None,name=None):
+    def __init__(self,id=None ,facts=None, defaults=None,name=None):
+        self.id = id
         self._facts = set()
         self._defaults = set()
         self.name = name
 
+        #validate the theory id if provided
+        if id is not None:
+            if isinstance(id, bool) or not isinstance(id, int):
+                raise TypeError("ID must be an integer or None")
+
+            if id <= 0:
+                raise ValueError("ID must be a positive integer")
+        
         #validate the theory name if provided
         if name  is not None:
             if not isinstance(name, str):
@@ -66,6 +76,66 @@ class DefaultTheory:
     def is_empty(self):
         return len(self._facts) == 0 and len(self._defaults)== 0
 
+    #remove all facts and defaults from the teory
+    def clear(self):
+        self._facts.clear()
+        self._defaults.clear()
+
+    #Returns all the predicate symbols used in the theory
+    def get_predicates(self) -> set:
+        predicates = set()
+
+        # Collect predicates from facts
+        for fact in self._facts:
+            predicates.update(fact.get_predicates())
+
+        # Collect predicates from default rules
+        for default in self._defaults:
+            predicates.update(default.prerequisite.get_predicates())
+
+            for justification in default.justifications:
+                predicates.update(justification.get_predicates())
+
+            predicates.update(default.conclusion.get_predicates())
+
+        return predicates
+            
+
+    #Returns all constant symbols used in the theory
+    def get_constants(self) -> set:
+        constants = set() 
+        # Collect constants from facts
+        for fact in self._facts:
+            constants.update(fact.get_constants())
+
+        # Collect constants from default rules
+        for default in self._defaults:
+            constants.update(default.prerequisite.get_constants())
+
+            for justification in default.justifications:
+                constants.update(justification.get_constants())
+
+            constants.update(default.conclusion.get_constants())
+
+        return constants
+    
+    #Returns all variables appearing in the theory.
+    def get_variables(self) -> set:
+        variables = set()
+
+        # Collect variables from facts
+        for fact in self._facts:
+            variables.update(fact.get_variables())
+
+        # Collect variables from default rules
+        for default in self._defaults:
+            variables.update(default.prerequisite.get_variables())
+            for justification in default.justifications:
+                variables.update(justification.get_variables())
+
+            variables.update(default.conclusion.get_variables())
+        return variables
+    
     #display the theory
     def to_string(self):
         facts_text = ", ".join(
