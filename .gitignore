@@ -1,7 +1,4 @@
 .idea/
-<<<<<<< HEAD
+.vscode/
 __pycache__/
 *.py[cod]
-=======
-.vscode/
->>>>>>> 195a243 (Implement Extension class and add methods to DefaultRule and Theory)
