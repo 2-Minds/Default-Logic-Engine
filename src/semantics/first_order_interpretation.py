@@ -1,6 +1,6 @@
 from src.models.terms import Variable, Constant, FunctionTerm
 from src.models.formulas import (
-    Formula, Proposition, Predicate, Equality,
+    Formula, PredicateOrProposition, Equality,
     Truth, Falsity, Negation, Conjunction,
     Disjunction, Implication, Equivalence,
     ForAll, Exists
@@ -94,8 +94,8 @@ class FirstOrderInterpretation:
             return result
         raise TypeError("Term must be a Variable, Constant, or FunctionTerm")
 
-    def _evaluate_predicate(self, predicate, assignment):
-        if isinstance(predicate, Predicate):
+    def _evaluate_predicate_or_proposition(self, predicate, assignment):
+        if isinstance(predicate, PredicateOrProposition):
             key = (predicate.name, len(predicate.arguments))
             if key not in self.predicates:
                 raise ValueError(f"Predicate {key[0]} with arity {key[1]} is not defined")
@@ -110,7 +110,7 @@ class FirstOrderInterpretation:
             if not isinstance(result, bool):
                 raise TypeError(f"Predicate {predicate.name} result must be a boolean")
             return result
-        raise TypeError("Predicate must be a Predicate Object")
+        raise TypeError("Expected a PredicateOrProposition object")
 
     def evaluate_formula(self, formula, assignment):
         self._check_assignment(assignment)
@@ -123,11 +123,8 @@ class FirstOrderInterpretation:
         if isinstance(formula, Falsity):
             return False
 
-        if isinstance(formula, Proposition):
-            raise TypeError("Propositions cannot be evaluated by a first-order interpretation")
-
-        if isinstance(formula, Predicate):
-            return self._evaluate_predicate(formula, assignment)
+        if isinstance(formula, PredicateOrProposition):
+            return self._evaluate_predicate_or_proposition(formula, assignment)
         if isinstance(formula, Equality):
             left = self._evaluate_term(formula.left, assignment)
             right = self._evaluate_term(formula.right, assignment)
