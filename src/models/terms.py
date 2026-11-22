@@ -41,6 +41,9 @@ class Term:
         if not name.strip():
             raise ValueError(f"{symbol_type} name must not be empty")
 
+        if not name.isidentifier():
+            raise ValueError(f"{symbol_type} name must be a valid identifier")
+
         if case == "lower" and name != name.lower():
             raise ValueError(f"{symbol_type} name must be lowercase")
 
@@ -84,10 +87,7 @@ class Variable(Term):
 
 class Constant(Term):
     def __init__(self, name):
-        if not isinstance(name, str):
-            raise TypeError('A constant must be a string')
-        if not name.strip():
-            raise ValueError('A constant must not be empty')
+        Term.validate_name(name, "Constant", None)
         self.name = name
         object.__setattr__(self, "_frozen", True)
 
@@ -118,10 +118,7 @@ class Constant(Term):
 
 class FunctionTerm(Term):
     def __init__(self, name, arguments):
-        if not isinstance(name, str):
-            raise TypeError('Function name must be a string')
-        if not name.strip():
-            raise ValueError('Function name must not be empty')
+        Term.validate_name(name, "FunctionTerm", None)
         try:
             arguments = tuple(arguments)
         except TypeError:

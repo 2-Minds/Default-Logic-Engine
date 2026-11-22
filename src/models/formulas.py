@@ -19,7 +19,7 @@ class Formula:
     def get_function_symbols(self):
         raise NotImplementedError
 
-    def get_predicates(self):
+    def get_predicates_or_propositions(self):
         raise NotImplementedError
 
     def substitute(self, substitution):
@@ -51,38 +51,7 @@ class Formula:
     def _freeze(self):
         object.__setattr__(self, "_frozen", True)
 
-class Proposition(Formula):
-    def __init__(self, name):
-        Term.validate_name(name, "Proposition", "lower")
-        self.name = name
-        self._freeze()
-
-    def to_string(self):
-        return self.name
-
-    def get_variables(self):
-        return set()
-
-    def get_free_variables(self):
-        return set()
-
-    def get_all_bound_variables(self):
-        return set()
-
-    def get_constants(self):
-        return set()
-
-    def get_function_symbols(self):
-        return set()
-
-    def get_predicates(self):
-        return set()
-
-    def substitute(self, substitution):
-        Term.validate_substitution(substitution)
-        return self
-
-class Predicate(Formula):
+class PredicateOrProposition(Formula):
 
     def __init__(self, name, arguments):
         Term.validate_name(name, "Predicate", "upper")
@@ -129,13 +98,13 @@ class Predicate(Formula):
             function_symbols.update(arg.get_function_symbols())
         return function_symbols
 
-    def get_predicates(self):
+    def get_predicates_or_propositions(self):
         return {self.name}
 
     def substitute(self, substitution):
         Term.validate_substitution(substitution)
         arguments = tuple(arg.substitute(substitution) for arg in self.arguments)
-        return Predicate(self.name, arguments)
+        return PredicateOrProposition(self.name, arguments)
 
 class _Binary(Formula):
     operand_type = Formula
@@ -166,8 +135,8 @@ class _Binary(Formula):
     def get_function_symbols(self):
         return self.left.get_function_symbols() | self.right.get_function_symbols()
 
-    def get_predicates(self):
-        return self.left.get_predicates() | self.right.get_predicates()
+    def get_predicates_or_propositions(self):
+        return self.left.get_predicates_or_propositions() | self.right.get_predicates_or_propositions()
 
     def substitute(self, substitution):
         Term.validate_substitution(substitution)
@@ -200,8 +169,8 @@ class _Unary(Formula):
     def get_function_symbols(self):
         return self.right.get_function_symbols()
 
-    def get_predicates(self):
-        return self.right.get_predicates()
+    def get_predicates_or_propositions(self):
+        return self.right.get_predicates_or_propositions()
 
     def substitute(self, substitution):
         Term.validate_substitution(substitution)
@@ -249,8 +218,8 @@ class _Quantifier(Formula):
     def get_function_symbols(self):
         return self.right.get_function_symbols()
 
-    def get_predicates(self):
-        return self.right.get_predicates()
+    def get_predicates_or_propositions(self):
+        return self.right.get_predicates_or_propositions()
 
     @staticmethod
     def _fresh_variable(variable, formula, substitution):
@@ -302,6 +271,29 @@ class _Quantifier(Formula):
 
         return type(self)(renamed_variables, substituted_body)
 
+class _BooleanConstant(Formula):
+    def get_variables(self):
+        return set()
+
+    def get_free_variables(self):
+        return set()
+
+    def get_all_bound_variables(self):
+        return set()
+
+    def get_constants(self):
+        return set()
+
+    def get_function_symbols(self):
+        return set()
+
+    def get_predicates_or_propositions(self):
+        return set()
+
+    def substitute(self, substitution):
+        Term.validate_substitution(substitution)
+        return self
+
 class Equality(_Binary):
     operand_type = Term
     operator = '='
@@ -312,7 +304,7 @@ class Equality(_Binary):
     def get_all_bound_variables(self):
         return set()
 
-    def get_predicates(self):
+    def get_predicates_or_propositions(self):
         return set()
 
 class Negation(_Unary):
@@ -336,14 +328,14 @@ class ForAll(_Quantifier):
 class Exists(_Quantifier):
     operator = "∃"
 
-class Truth(Formula):
+class Truth(_BooleanConstant):
     def __init__(self):
         self._freeze()
 
     def to_string(self):
         return "⊤"
 
-class Falsity(Formula):
+class Falsity(_BooleanConstant):
     def __init__(self):
         self._freeze()
 
