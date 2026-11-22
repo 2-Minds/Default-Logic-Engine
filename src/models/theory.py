@@ -87,16 +87,16 @@ class DefaultTheory:
 
         # Collect predicates from facts
         for fact in self._facts:
-            predicates.update(fact.get_predicates())
+            predicates.update(fact.get_predicates_or_propositions())
 
         # Collect predicates from default rules
         for default in self._defaults:
-            predicates.update(default.prerequisite.get_predicates())
+            predicates.update(default.prerequisite.get_predicates_or_propositions())
 
             for justification in default.justifications:
-                predicates.update(justification.get_predicates())
+                predicates.update(justification.get_predicates_or_propositions())
 
-            predicates.update(default.conclusion.get_predicates())
+            predicates.update(default.conclusion.get_predicates_or_propositions())
 
         return predicates
             
