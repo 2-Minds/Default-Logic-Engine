@@ -167,20 +167,20 @@ class Tokenizer:
             self.token_cursor += 1
         return r
 
-    def peek_token(self):
+    def peek_token(self, i):
         if not self.tokens: self.tokenize()
-        return self.tokens[self.token_cursor]
+        return self.tokens[self.token_cursor + i]
 
     def match(self, expected_type):
-        return self.peek_token().type == expected_type
+        return self.peek_token(0).type == expected_type
 
     def consume(self,expected_type):
         if self.match(expected_type):
             return self.next_token()
         raise SyntaxError(
             f"Expected {expected_type.name}, "
-            f"got {self.peek_token().type.name} "
-            f"at position {self.peek_token().position}"
+            f"got {self.peek_token(0).type.name} "
+            f"at position {self.peek_token(0).position}"
         )
 
     def is_at_end(self):
