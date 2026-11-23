@@ -22,6 +22,12 @@ class TokenType(Enum):
 
     EOF = "EOF"
 
+    TRUE = "TRUE"
+    FALSE = "FALSE"
+
+    COLON = "COLON"
+    SLASH = "SLASH"
+
 @dataclass(frozen=True)
 class Token:
     type: TokenType
@@ -50,7 +56,11 @@ class Tokenizer:
         "≠": "≠",
         "(": "(",
         ")": ")",
-        ",": ","
+        ",": ",",
+        "T": "⊤",
+        "F": "⊥",
+        ":": ":",
+        "/": "/"
     }
     symbol_to_name = {
         "¬": TokenType.NOT,
@@ -64,7 +74,11 @@ class Tokenizer:
         "≠": TokenType.NOT_EQUALS,
         "(": TokenType.LPAREN,
         ")": TokenType.RPAREN,
-        ",": TokenType.COMMA
+        ",": TokenType.COMMA,
+        "⊤": TokenType.TRUE,
+        "⊥": TokenType.FALSE,
+        ":": TokenType.COLON,
+        "/": TokenType.SLASH,
     }
 
     def __init__(self, source):
