@@ -106,7 +106,7 @@ class PredicateOrProposition(Formula):
         arguments = tuple(arg.substitute(substitution) for arg in self.arguments)
         return PredicateOrProposition(self.name, arguments)
 
-class _Binary(Formula):
+class Binary(Formula):
     operand_type = Formula
     operator = None
 
@@ -176,7 +176,7 @@ class _Unary(Formula):
         Term.validate_substitution(substitution)
         return type(self)(self.right.substitute(substitution))
 
-class _Quantifier(Formula):
+class Quantifier(Formula):
     operator = None
 
     def __init__(self, variables, right):
@@ -294,7 +294,7 @@ class _BooleanConstant(Formula):
         Term.validate_substitution(substitution)
         return self
 
-class Equality(_Binary):
+class Equality(Binary):
     operand_type = Term
     operator = '='
 
@@ -310,22 +310,22 @@ class Equality(_Binary):
 class Negation(_Unary):
     operator = "¬"
 
-class Conjunction(_Binary):
+class Conjunction(Binary):
     operator = "∧"
 
-class Disjunction(_Binary):
+class Disjunction(Binary):
     operator = "∨"
 
-class Implication(_Binary):
+class Implication(Binary):
     operator = "→"
 
-class Equivalence(_Binary):
+class Equivalence(Binary):
     operator = "↔"
 
-class ForAll(_Quantifier):
+class ForAll(Quantifier):
     operator = "∀"
 
-class Exists(_Quantifier):
+class Exists(Quantifier):
     operator = "∃"
 
 class Truth(_BooleanConstant):
