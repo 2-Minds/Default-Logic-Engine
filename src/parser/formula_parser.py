@@ -25,17 +25,11 @@ class FormulaParser:
         self.domain = domain
 
     # Public method: parse one complete formula
+    
     def parse_formula(self):
-        formula = self.parse_equivalence()
-
-        if not self.tokenizer.is_at_end():
-            token = self.tokenizer.peek_token(0)
-            raise SyntaxError(
-                f"Unexpected token '{token.value}' at position {token.position}"
-            )
-
-        return formula
-
+    # Parse a complete formula (must reach EOF)
+        return self.parse_formula_until({TokenType.EOF})
+    
     # Equivalence: p <-> q
     def parse_equivalence(self):
         left = self.parse_implication()
@@ -247,4 +241,134 @@ class FormulaParser:
         raise SyntaxError(
             f"Expected '=' or '!=' at position {token.position}"
         )
+
+
+    #parse a formula and leave the delimiter untouched
+    def parse_formula_until(self, stop_tokens):
+        formula = self.parse_equivalence()
+
+        token = self.tokenizer.peek_token(0)
+
+        if token.type not in stop_tokens:
+            raise SyntaxError(
+                f"Expected a delimiter, got '{token.value}' "
+                f"at position {token.position}"
+            )
+
+        return formula
+
+
+if __name__ == "__main__":
+    from src.parser.tokenizer import Tokenizer
+    from src.parser.formula_parser import FormulaParser
+
+    def test_formula(source, domain=None):
+        print(f"Input:  {source}")
+        try:
+            tokenizer = Tokenizer(source)
+            parser = FormulaParser(tokenizer, domain or [])
+            result = parser.parse_formula()
+
+            print(f"Output: {result!r}")
+            print(f"String: {result.to_string()}")
+            print("-" * 60)
+            return result
+        except (SyntaxError, ValueError) as e:
+            print(f"Error:  {e}")
+            print("-" * 60)
+            return None
+
+    def test_until(source, stop_tokens, domain=None):
+        print(f"Input:      {source}  (stop at {[t.name for t in stop_tokens]})")
+        try:
+            tokenizer = Tokenizer(source)
+            parser = FormulaParser(tokenizer, domain or [])
+            result = parser.parse_formula_until(stop_tokens)
+            next_tok = tokenizer.peek_token(0)
+
+            print(f"Parsed:     {result.to_string()}")
+            print(f"Stopped at: {next_tok.type.name} ('{next_tok.value}')")
+            print("-" * 60)
+            return result
+        except (SyntaxError, ValueError) as e:
+            print(f"Error:      {e}")
+            print("-" * 60)
+            return None
+
+    print("=== 1. TRUTH & FALSITY CONSTANTS ===")
+    test_formula("T")
+    test_formula("F")
+    test_formula("⊤")
+    test_formula("⊥")
+    test_formula("T -> Bird(x)")
+    test_formula("Bird(x) & ~F")
+
+    print("\n=== 2. PROPOSITIONS & PREDICATES ===")
+    test_formula("Rain")
+    test_formula("Bird()")
+    test_formula("Bird(x)")
+    test_formula("Likes(x, y)")
+    test_formula("Bird(Tweety)", domain=["Tweety"])
+    test_formula("Parent(father(x), mother(y))")
+    test_formula("Ancestor(father(father(x)), Tweety)", domain=["Tweety"])
+
+    print("\n=== 3. EQUALITY & INEQUALITY ===")
+    test_formula("x = y")
+    test_formula("x != y")
+    test_formula("x != Tweety", domain=["Tweety"])
+    test_formula("Tweety = x", domain=["Tweety"])
+    test_formula("father(x) = mother(y)")
+
+    print("\n=== 4. NEGATION & LOGICAL CONNECTIVES ===")
+    test_formula("~Rain")
+    test_formula("!Bird(x)")
+    test_formula("¬Bird(x)")
+    test_formula("~~Bird(x)")
+    test_formula("Bird(x) & Flies(x)")
+    test_formula("Bird(x) && Flies(x)")
+    test_formula("Bird(x) | Penguin(x)")
+    test_formula("Bird(x) || Penguin(x)")
+    test_formula("Bird(x) -> Flies(x)")
+    test_formula("Bird(x) <-> Feather(x)")
+    test_formula("Bird(x) ∧ ¬Penguin(x) → Flies(x)")
+
+    print("\n=== 5. PRECEDENCE & ASSOCIATIVITY ===")
+    test_formula("P -> Q -> R")              # Right-associative: (P → (Q → R))
+    test_formula("P <-> Q <-> R")            # Left-associative: ((P ↔ Q) ↔ R)
+    test_formula("P & Q | R")                # AND binds tighter than OR: ((P ∧ Q) ∨ R)
+    test_formula("P | Q -> R")               # OR binds tighter than IMPLIES: ((P ∨ Q) → R)
+    test_formula("P & (Q -> R)")             # Parentheses override precedence
+    test_formula("((P | Q) & ~R) <-> S")     # Deeply nested parentheses
+
+    print("\n=== 6. QUANTIFIERS (FORALL & EXISTS) ===")
+    test_formula("forall x Bird(x)")
+    test_formula("exists x, y Parent(x, y)")
+    test_formula("∀ x (Bird(x) -> Flies(x))")
+    test_formula("∃ x (Bird(x) & ~Flies(x))")
+    test_formula("forall x exists y Likes(x, y)")
+    test_formula("forall x (Bird(x) -> exists y Parent(y, x))")
+
+    print("\n=== 7. PARSE_FORMULA_UNTIL (DEFAULT RULE DELIMITERS) ===")
+    # Simulating prerequisite stopping before ':'
+    test_until("Bird(x) : Flies(x) / Flies(x)", {TokenType.COLON})
+    # Simulating justification stopping before ',' or '/'
+    test_until("Flies(x), ~Penguin(x) / Flies(x)", {TokenType.COMMA, TokenType.SLASH})
+    # Simulating parenthesized default rule stopping before ':'
+    test_until("(Bird(x) : Flies(x)) / Flies(x)", {TokenType.COLON, TokenType.RPAREN})
+    # Error when stopping at unexpected token
+    test_until("Bird(x) & Flies(x)", {TokenType.COLON})
+
+    print("\n=== 8. INVALID FORMULAS (SHOULD PRINT CLEAN ERRORS) ===")
+    test_formula("")                                   # Empty input
+    test_formula("p")                                  # Lowercase standalone variable
+    test_formula("Tweety", domain=["Tweety"])          # Domain constant used alone
+    test_formula("father(x)")                          # Function term used alone
+    test_formula("Bird(x")                             # Missing closing parenthesis
+    test_formula("Bird(x))")                           # Extra closing parenthesis
+    test_formula("Bird(x) ->")                         # Trailing operator
+    test_formula("-> Bird(x)")                         # Leading binary operator
+    test_formula("forall Bird(x)")                     # Uppercase name where variable expected
+    test_formula("forall x, y, Bird(x)")               # Trailing comma in quantifier
+    test_formula("forall x, x Bird(x)")                # Duplicate variable in quantifier
+
 
