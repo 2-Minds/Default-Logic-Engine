@@ -29,3 +29,9 @@ class Clause:
             literal.substitute(substitution)
             for literal in self.literals
         })
+
+    def get_variables(self):
+        variables = set()
+        for literal in self.literals:
+            variables.update(literal.get_variables())
+        return variables
