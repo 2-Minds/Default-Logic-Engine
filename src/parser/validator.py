@@ -2,8 +2,7 @@ from src.models.terms import Term, Variable, Constant, FunctionTerm
 
 from src.models.formulas import (
     Formula,
-    Proposition,
-    Predicate,
+    PredicateOrProposition,
     Equality,
     Negation,
     Conjunction,
@@ -217,25 +216,20 @@ class Validator:
         if isinstance(formula, (Truth, Falsity)):
             return
 
-        # check if formula is a Propositions 
-        if isinstance(formula, Proposition):
-            return
-
-
-        # check if formula is a Predicates(contain terms as arguments)
-        if isinstance(formula, Predicate):
-
+        # Check if formula is a Predicate or Proposition (contains terms as arguments)
+        if isinstance(formula, PredicateOrProposition):
+            # Register the symbol (a 0 arity predicate represents a proposition)
             self._register_symbol(
                 name=formula.name,
                 arity=len(formula.arguments),
-                symbol_type="predicate",
+                symbol_type="proposition",
                 context=context,
                 result=result,
                 signatures=signatures
             )
 
+            # Validate every argument (does nothing if arguments is empty)
             for argument in formula.arguments:
-                #validate every argument 
                 self._validate_term(
                     argument,
                     result,

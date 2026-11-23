@@ -161,6 +161,10 @@ class Tokenizer:
                     self.tokens.append(Token(TokenType.EXISTS, "∃", self.position - 6))
                 elif identifier == "forall":
                     self.tokens.append(Token(TokenType.FORALL, "∀", self.position - 6))
+                elif identifier == "T":
+                    self.tokens.append(Token(TokenType.TRUE, "⊤", self.position - 1))
+                elif identifier == "F":
+                    self.tokens.append(Token(TokenType.FALSE, "⊥", self.position - 1))
                 else:
                     self.tokens.append(Token(TokenType.IDENTIFIER, identifier, self.position - len(identifier)))
             else:
