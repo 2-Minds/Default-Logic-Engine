@@ -147,10 +147,9 @@ class FunctionTerm(Term):
         return constants
 
     def get_function_symbols(self):
-        functions = {self.name}
+        functions = {(self.name, len(self.arguments))}
         for arg in self.arguments:
             functions.update(arg.get_function_symbols())
-
         return functions
 
     def __eq__(self, other):
