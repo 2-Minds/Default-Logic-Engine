@@ -135,7 +135,26 @@ class DefaultTheory:
 
             variables.update(default.conclusion.get_variables())
         return variables
-    
+        
+    #Returns all functions symbols appearing in the theory
+    def get_function_symbols(self):
+        function_symbols = set()
+
+        # Collect functions symbols from facts
+        for fact in self._facts:
+            function_symbols.update(fact.get_function_symbols())
+
+        # Collect functions symbols from default rules
+        for default in self._defaults:
+            function_symbols.update(default.prerequisite.get_function_symbols())
+
+            for justification in default.justifications:
+                function_symbols.update(justification.get_function_symbols())
+
+            function_symbols.update(default.conclusion.get_function_symbols())
+
+        return function_symbols
+
     #display the theory
     def to_string(self):
         facts_text = ", ".join(
