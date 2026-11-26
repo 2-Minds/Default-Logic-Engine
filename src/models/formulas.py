@@ -271,7 +271,7 @@ class Quantifier(Formula):
 
         return type(self)(renamed_variables, substituted_body)
 
-class _BooleanConstant(Formula):
+class BooleanConstant(Formula):
     def get_variables(self):
         return set()
 
@@ -328,14 +328,14 @@ class ForAll(Quantifier):
 class Exists(Quantifier):
     operator = "∃"
 
-class Truth(_BooleanConstant):
+class Truth(BooleanConstant):
     def __init__(self):
         self._freeze()
 
     def to_string(self):
         return "⊤"
 
-class Falsity(_BooleanConstant):
+class Falsity(BooleanConstant):
     def __init__(self):
         self._freeze()
 

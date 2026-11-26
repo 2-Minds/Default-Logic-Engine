@@ -62,7 +62,7 @@ def find_literal_term_positions(literal, subterm):
             for position, substitution in nested_positions:
                 positions.append(((i,) + position, substitution))
     elif isinstance(literal, Negation):
-        positions.extend(find_literal_term_positions(literal.right, subterm))
+        positions.extend(((0,) + position, substitution) for position, substitution in find_literal_term_positions(literal.right, subterm))
     elif isinstance(literal, Equality):
         left_positions = find_replacement_positions(literal.left, subterm)
         right_positions = find_replacement_positions(literal.right, subterm)
@@ -101,7 +101,7 @@ def replace_literal_term(literal, position, replacement):
             raise ValueError("position indices must be non-negative")
         if index >= 1:
             raise IndexError("position index out of range")
-        right = replace_literal_term(literal.right, position, replacement)
+        right = replace_literal_term(literal.right, position[1:], replacement)
         return Negation(right)
     if isinstance(literal, Equality):
         index = position[0]

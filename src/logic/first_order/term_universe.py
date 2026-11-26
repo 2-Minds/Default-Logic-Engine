@@ -39,6 +39,13 @@ class TermUniverse:
         self._check_constants_and_function_symbols(constants, function_symbols)
         self.constants = set(constants)
         self.function_symbols = set(function_symbols)
+        if not self.constants:
+            used_names = {constant.name for constant in constants}
+            used_names.update(name for name, _ in self.function_symbols)
+            index = 0
+            while f"C{index}" in used_names:
+                index += 1
+            self.constants.add(Constant(f"C{index}"))
 
     def get_constants(self):
         return set(self.constants)
