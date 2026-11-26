@@ -3,19 +3,10 @@ from src.models.default_rule import DefaultRule
 
 
 class Extension:
-    def __init__(self,id=None, formulas=None, applied_defaults=None):
-        self.id = id
+    def __init__(self,formulas=None, applied_defaults=None):
         self._formulas = set()
         self._applied_default = set()
 
-        #validate the extension id if provided
-        if id is not None:
-            if isinstance(id, bool) or not isinstance(id, int):
-                raise TypeError("ID must be an integer or None")
-
-            if id <= 0:
-                raise ValueError("ID must be a positive integer")
-        
         #Add initial formulas
         if formulas is not None:
             for formula in formulas:
@@ -89,7 +80,6 @@ class Extension:
         )
 
         return (
-            f"Extension ID: {self.id  or ''}\n"
             f"E = {{{formulas_text}}}\n"
             f"Applied defaults = {{{defaults_text}}}"
         )

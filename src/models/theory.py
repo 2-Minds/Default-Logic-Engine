@@ -1,22 +1,14 @@
 from src.models.formulas import Formula
 from src.models.default_rule import DefaultRule
-
+import uuid
 
 class DefaultTheory:
-    def __init__(self,id=None ,facts=None, defaults=None,name=None):
-        self.id = id
+    def __init__(self ,facts=None, defaults=None,name=None):
         self._facts = set()
         self._defaults = set()
         self.name = name
+        self.id = str(uuid.uuid4())
 
-        #validate the theory id if provided
-        if id is not None:
-            if isinstance(id, bool) or not isinstance(id, int):
-                raise TypeError("ID must be an integer or None")
-
-            if id <= 0:
-                raise ValueError("ID must be a positive integer")
-        
         #validate the theory name if provided
         if name  is not None:
             if not isinstance(name, str):

@@ -5,7 +5,7 @@ import math
 
 from src.models.formulas import Formula,PredicateOrProposition
 from src.models.extension import Extension
-
+from src.models.default_rule import DefaultRule 
 
 @dataclass(frozen=True)
 class ProofResult:
@@ -150,3 +150,56 @@ class ConsistencyResult:
 
             object.__setattr__(self, "contradiction", contradiction)
 
+@dataclass(frozen=True)
+class ExtensionIterationTrace:
+    iteration: int
+    applied_defaults: tuple
+    new_consequences: tuple
+    intermediate_set: frozenset
+
+    def __post_init__(self):
+        if isinstance(self.iteration, bool) or not isinstance(self.iteration, int) or self.iteration <= 0:
+            raise ValueError("iteration must be a positive integer")
+
+        applied = tuple(self.applied_defaults)
+        for default in applied:
+            if not isinstance(default, DefaultRule):
+                raise TypeError("applied_defaults must contain DefaultRule objects")
+
+        consequences = tuple(self.new_consequences)
+        for formula in consequences:
+            if not isinstance(formula, Formula):
+                raise TypeError("new_consequences must contain Formula objects")
+
+        intermediate = frozenset(self.intermediate_set)
+        for formula in intermediate:
+            if not isinstance(formula, Formula):
+                raise TypeError("intermediate_set must contain Formula objects")
+
+        object.__setattr__(self, "applied_defaults", applied)
+        object.__setattr__(self, "new_consequences", consequences)
+        object.__setattr__(self, "intermediate_set", intermediate)
+
+
+@dataclass(frozen=True)
+class ExtensionTrace:
+    initial_facts: frozenset
+    iterations: tuple
+    final_extension: Extension
+
+    def __post_init__(self):
+        facts = frozenset(self.initial_facts)
+        for formula in facts:
+            if not isinstance(formula, Formula):
+                raise TypeError("initial_facts must contain Formula objects")
+
+        iters = tuple(self.iterations)
+        for step in iters:
+            if not isinstance(step, ExtensionIterationTrace):
+                raise TypeError("iterations must contain ExtensionIterationTrace objects")
+
+        if not isinstance(self.final_extension, Extension):
+            raise TypeError("final_extension must be an Extension")
+
+        object.__setattr__(self, "initial_facts", facts)
+        object.__setattr__(self, "iterations", iters)
