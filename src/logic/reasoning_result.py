@@ -37,6 +37,7 @@ class ReasoningResult:
     extensions: tuple
     execution_time: float
     message: str
+    traces: tuple = ()
 
     def __post_init__(self):
         try:
@@ -63,7 +64,17 @@ class ReasoningResult:
         if not isinstance(self.message, str):
             raise TypeError("message must be a string")
 
+        try:
+            traces = tuple(self.traces)
+        except TypeError:
+            raise TypeError("traces must be iterable")
+
+        for trace in traces:
+            if not isinstance(trace, ExtensionTrace):
+                raise TypeError("traces must contain ExtensionTrace objects")
+
         object.__setattr__(self, "extensions", extensions)
+        object.__setattr__(self, "traces", traces)
 
     @property
     def extension_count(self):

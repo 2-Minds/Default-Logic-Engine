@@ -1,15 +1,12 @@
-from dataclasses import dataclass
 from itertools import combinations
 
-from src.models.formulas import Formula
-from src.models.default_rule import DefaultRule
 from src.models.theory import DefaultTheory
 from src.models.extension import Extension
 from src.logic.logical_entailment import LogicalEntailment
 from src.logic.first_order.term_universe import TermUniverse
 from src.logic.default_reasoning.grounding import ground_theory
-from src.logic.reasoning_result import ExtensionTrace,ExtensionIterationTrace
-from src.logic.default_reasoning.gamma import _entails,_justifications_are_consistent,_compute_gamma
+from src.logic.reasoning_result import ExtensionTrace
+from src.logic.default_reasoning.gamma import _entails,_compute_gamma
 
 
 #Generate all valid Reiter extensions for a DefaultTheory
@@ -26,7 +23,7 @@ def generate_extensions(theory, reasoning=None, max_grounding_depth=1):
 #Generate all valid Reiter extensions along with their step by step construction traces
 def generate_extensions_with_traces(theory, reasoning=None, max_grounding_depth=1):
 
-    _validate_theory(theory)
+    _validate_theory(theory, max_grounding_depth)
 
     if reasoning is None:
         reasoning = LogicalEntailment()
@@ -73,10 +70,8 @@ def generate_extensions_with_traces(theory, reasoning=None, max_grounding_depth=
 
             trace = ExtensionTrace(
                 initial_facts=facts,
-                iterations=tuple(iteration_traces),
-                final_extension=extension
-            )
-
+                iterations=tuple(iteration_traces),             
+                final_extension=extension)     
             existing_extensions.append(extension)
             results.append((extension, trace))
 
@@ -86,9 +81,16 @@ def generate_extensions_with_traces(theory, reasoning=None, max_grounding_depth=
 
 
 # Helpers
-def _validate_theory(theory):
+# Helpers
+def _validate_theory(theory,max_grounding_depth=1):
     if not isinstance(theory, DefaultTheory):
         raise TypeError("theory must be a DefaultTheory")
+
+    if isinstance(max_grounding_depth, bool) or not isinstance(max_grounding_depth, int):
+        raise TypeError("max_grounding_depth must be an integer")
+
+    if max_grounding_depth < 0:
+        raise ValueError("max_grounding_depth cannot be negative")
 
 
 
