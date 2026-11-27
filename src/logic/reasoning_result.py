@@ -203,3 +203,37 @@ class ExtensionTrace:
 
         object.__setattr__(self, "initial_facts", facts)
         object.__setattr__(self, "iterations", iters)
+
+
+
+@dataclass(frozen=True)
+class ValidationResult:
+    is_valid: bool | None
+    message: str
+    passed_checks: tuple = ()
+    failed_checks: tuple = ()
+    inconclusive_checks: tuple = ()
+    warnings: tuple = ()
+
+    def __post_init__(self):
+        if self.is_valid is not None and not isinstance(self.is_valid, bool):
+            raise TypeError("is_valid must be True, False, or None")
+
+        if not isinstance(self.message, str):
+            raise TypeError("message must be a string")
+
+        for attribute in (
+            "passed_checks",
+            "failed_checks",
+            "inconclusive_checks",
+            "warnings"
+        ):
+            try:
+                values = tuple(getattr(self, attribute))
+            except TypeError:
+                raise TypeError(f"{attribute} must be iterable")
+
+            if not all(isinstance(value, str) for value in values):
+                raise TypeError(f"{attribute} must contain strings")
+
+            object.__setattr__(self, attribute, values)

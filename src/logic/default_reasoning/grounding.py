@@ -23,7 +23,8 @@ def ground_theory(theory, term_universe, max_depth):
     for default in theory.get_defaults():
         grounded_defaults.update(generate_default_instances(default, term_universe, max_depth))
 
-    return DefaultTheory(id= theory.id, facts = grounded_facts, defaults = grounded_defaults, name = theory.name)
+    return DefaultTheory(facts=grounded_facts, defaults=grounded_defaults, name=theory.name)
+
 
 def generate_default_instances(default, term_universe, max_depth):
     if not isinstance(default, DefaultRule):

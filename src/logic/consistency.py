@@ -41,16 +41,19 @@ def check_consistency(formulas, reasoning=None) -> ConsistencyResult:
         satisfiable = reasoning.is_satisfiable(formulas)
 
     except RuntimeError as exc:
+        proof_search = getattr(reasoning, "proof_search", None)
+        status = getattr(proof_search, "search_status", None)
 
         # Only treat a search limit as an inconclusive result.
-        if reasoning.proof_search.search_status == "LIMIT_REACHED":
+        if (
+            status == "LIMIT_REACHED"
+            or getattr(status, "name", None) == "LIMIT_REACHED"
+        ):
             return ConsistencyResult(
-                is_consistent=None, #(search limit reached)
+                is_consistent=None,
                 contradiction=None,
                 message=str(exc)
             )
-
-        # Unexpected errors should not be hidden.
         raise
 
     if satisfiable:
