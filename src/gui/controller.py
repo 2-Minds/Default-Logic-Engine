@@ -617,7 +617,7 @@ class Workspace:
         else:
             initial_texts = [row.text for row in self.facts(theory)]
         steps = [("Start with the facts", ", ".join(initial_texts) or "The theory has no facts.")]
-        reasoning = LogicalEntailment()
+        reasoning = self.rs.reasoning
         if trace is not None:
             for iteration in trace.iterations:
                 for rule in iteration.applied_defaults:
@@ -1103,7 +1103,7 @@ class Workspace:
     def validate_submission(self):
         scratch = self.scratch
         theory = DefaultTheory(facts=scratch.facts, defaults=scratch.defaults, name="scratch")
-        reasoning = LogicalEntailment()
+        reasoning = self.rs.reasoning
         if not scratch.candidates:
             raise ValueError("Add at least one extension to validate.")
         reports, valid_candidates = [], []
