@@ -87,7 +87,7 @@ class Variable(Term):
 
 class Constant(Term):
     def __init__(self, name):
-        Term.validate_name(name, "Constant", None)
+        Term.validate_name(name, "Constant", "upper")
         self.name = name
         object.__setattr__(self, "_frozen", True)
 
@@ -118,7 +118,7 @@ class Constant(Term):
 
 class FunctionTerm(Term):
     def __init__(self, name, arguments):
-        Term.validate_name(name, "FunctionTerm", None)
+        Term.validate_name(name, "FunctionTerm", "lower")
         try:
             arguments = tuple(arguments)
         except TypeError:

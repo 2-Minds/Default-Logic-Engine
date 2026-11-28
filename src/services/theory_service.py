@@ -14,20 +14,13 @@ from src.logic.reasoning_result import ReasoningResult
 class TheoryService:
 
     def __init__(self):
-        self._domains = {}
         self._interpretations = {}
         self._traces = {}
         self._extensions = {}
         self._persistence = {}
 
-    def create_theory(self, name, domain=None):
-        if domain is not None:
-            if not isinstance(domain, (set, frozenset)):
-                raise TypeError("Domain must be a set or frozenset")
-            if not all(isinstance(item, str) and item for item in domain):
-                raise ValueError("Domain must contain non-empty strings")
+    def create_theory(self, name):
         theory = DefaultTheory(name=name)
-        self._domains[theory.id] = set(domain) if domain is not None else set()
         return theory
 
     def _modify_theory(self, theory, modification):
@@ -43,7 +36,6 @@ class TheoryService:
             theory_id=theory.id,
             theory=theory,
             created_at=created_at,
-            domain=self._get_domain(theory),
             interpretations=self.get_interpretations(theory),
             extensions=self._extensions.get(theory.id, []),
             traces=self._traces.get(theory.id, [])
@@ -57,7 +49,6 @@ class TheoryService:
 
         repository.save_theory(
             theory,
-            self._get_domain(theory),
             new_created_at,
             filepath,
             self.get_interpretations(theory),
@@ -67,25 +58,6 @@ class TheoryService:
         context["created_at"] = new_created_at
         return result
 
-    def register_domain(self, theory, domain):
-        if not isinstance(theory, DefaultTheory):
-            raise TypeError("Expected a DefaultTheory object")
-        if not isinstance(domain, (set, frozenset)):
-            raise TypeError("Domain must be a set or frozenset")
-        if not all(isinstance(name, str) and name for name in domain):
-            raise ValueError("Domain must contain non-empty strings")
-        if theory.id in self._domains and self._domains[theory.id] == set(domain):
-            return
-        if theory.id not in self._persistence:
-            self._domains[theory.id] = set(domain)
-            return
-        self._modify_theory(theory, lambda: self._domains.__setitem__(theory.id, set(domain)))
-
-    def _get_domain(self, theory):
-        if theory.id not in self._domains:
-            raise ValueError("No domain registered for this theory")
-        return self._domains[theory.id].copy()
-
     def add_fact(self, theory, formula_text):
         if not isinstance(theory, DefaultTheory):
             raise TypeError("Expected a DefaultTheory object")
@@ -93,7 +65,7 @@ class TheoryService:
             raise TypeError("Expected a string")
 
         tokenizer = Tokenizer(formula_text)
-        parser = FormulaParser(tokenizer, self._get_domain(theory))
+        parser = FormulaParser(tokenizer)
         formula = parser.parse_formula()
         validator = Validator()
         result = validator.validate_formula(formula)
@@ -121,7 +93,7 @@ class TheoryService:
             raise TypeError("Expected a string")
 
         tokenizer = Tokenizer(default_text)
-        parser = DefaultParser(tokenizer, self._get_domain(theory))
+        parser = DefaultParser(tokenizer)
         default = parser.parse_default()
         validator = Validator()
         result = validator.validate_default(default)
@@ -150,7 +122,6 @@ class TheoryService:
     def clear_theory(self, theory):
         if not isinstance(theory, DefaultTheory):
             raise TypeError("Expected a DefaultTheory object")
-        self._domains.pop(theory.id, None)
         self._interpretations.pop(theory.id, None)
         self._traces.pop(theory.id, None)
         self._extensions.pop(theory.id, None)
@@ -194,7 +165,6 @@ class TheoryService:
             theory_id=current_theory.id,
             theory=current_theory,
             created_at=current_created_at,
-            domain=self._get_domain(current_theory),
             interpretations=current_interpretations,
             extensions=current_extensions,
             traces=current_traces
@@ -205,7 +175,6 @@ class TheoryService:
         theory_repository.delete_theory(filepath)
 
         restored_theory = old_version.theory
-        restored_domain = old_version.domain
         restored_created_at = datetime.now()
         restored_interpretations = old_version.interpretations
         restored_extensions = old_version.extensions
@@ -214,11 +183,9 @@ class TheoryService:
         self._interpretations[restored_theory.id] = restored_interpretations.copy()
         self._traces[restored_theory.id] = restored_traces.copy()
         self._extensions[restored_theory.id] = restored_extensions.copy()
-        self._domains[restored_theory.id] = set(restored_domain)
 
         theory_repository.save_theory(
             restored_theory,
-            restored_domain,
             restored_created_at,
             filepath,
             restored_interpretations,
@@ -235,7 +202,6 @@ class TheoryService:
 
         return (
             restored_theory,
-            restored_domain,
             restored_created_at,
             restored_interpretations.copy(),
             restored_extensions.copy(),
@@ -308,7 +274,6 @@ class TheoryService:
 
         repository.save_theory(
             theory,
-            self._get_domain(theory),
             created_at,
             filepath,
             self.get_interpretations(theory),
@@ -326,10 +291,9 @@ class TheoryService:
         if history_repository is None:
             raise ValueError("HistoryRepository is required")
 
-        theory, domain, created_at, interpretations, extensions, traces = (
+        theory, created_at, interpretations, extensions, traces = (
             repository.load_theory(filepath)
         )
-        self._domains[theory.id] = set(domain)
         self._interpretations[theory.id] = interpretations.copy()
         self._traces[theory.id] = traces.copy()
         self._extensions[theory.id] = extensions.copy()
@@ -339,7 +303,7 @@ class TheoryService:
             "filepath": filepath,
             "created_at": created_at
         }
-        return theory, domain, created_at, interpretations, extensions, traces
+        return theory, created_at, interpretations, extensions, traces
 
     def register_reasoning_result(self, theory, result):
         if not isinstance(theory, DefaultTheory):

@@ -168,7 +168,6 @@ class HistoryPage(Page):
         theory = self.ws.current
         snapshot = row.snapshot
         source = snapshot.theory if snapshot is not None else theory
-        domain = sorted(snapshot.domain) if snapshot is not None else self.ws.domain_of(theory)
         interps = sorted(snapshot.interpretations) if snapshot is not None else sorted(self.ws.ts.get_interpretations(theory))
         extensions = len(snapshot.extensions) if snapshot is not None else (
             self.ws.last_result(theory).extension_count if self.ws.last_result(theory) else 0)
@@ -186,7 +185,7 @@ class HistoryPage(Page):
         text = tk.Text(body, font=T.FONTS["mono"], bg=T.ROW, fg=T.INK, relief="flat", bd=0, padx=16, pady=14,
                        wrap="word", highlightthickness=0)
         text.pack(fill="both", expand=True)
-        lines = [f"Domain        {{ {', '.join(domain)} }}", "", f"Facts (W) · {len(facts)}"]
+        lines = [f"Facts (W) · {len(facts)}"]
         lines += [f"  {f}" for f in facts] or ["  —"]
         lines += ["", f"Default rules (D) · {len(defaults)}"]
         lines += [f"  {d}" for d in defaults] or ["  —"]

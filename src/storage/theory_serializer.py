@@ -162,11 +162,9 @@ class TheorySerializer:
         defaults = {self.deserialize_default(default) for default in serialized_extension["applied_defaults"]}
         return Extension(formulas, defaults)
 
-    def serialize_theory(self, theory, domain):
+    def serialize_theory(self, theory):
         if not isinstance(theory, DefaultTheory):
             raise TypeError("Expected a DefaultTheory object")
-        if not isinstance(domain, (set, list, tuple)):
-            raise TypeError("Domain must be a set, list, or tuple")
         facts = []
         for fact in sorted(theory.get_facts(), key=lambda f: f.to_string()):
             facts.append(self.serialize_formula(fact))
@@ -177,7 +175,6 @@ class TheorySerializer:
             "type": type(theory).__name__,
             "id": theory.id,
             "name": theory.name,
-            "domain": sorted(domain),
             "facts": facts,
             "defaults": defaults
         }
@@ -204,7 +201,7 @@ class TheorySerializer:
             serialized_theory["name"]
         )
         theory.id = serialized_theory["id"]
-        return theory, set(serialized_theory["domain"])
+        return theory
 
     @staticmethod
     def serialize_interpretation(interpretation):

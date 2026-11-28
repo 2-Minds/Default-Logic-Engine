@@ -1,6 +1,6 @@
 """04 · Interpretations"""
 import tkinter as tk
-from tkinter import simpledialog
+from tkinter import simpledialog, messagebox
 
 from src.gui import theme as T
 from src.gui.controller import domain_status
@@ -38,7 +38,7 @@ class InterpretationsPage(Page):
         names = self.ws.interpretation_names(theory)
         if self.name not in names:
             self.name = names[0] if names else None
-        actions = [("Save interpretation", self.save, "primary")] if self.name else []
+        actions = ([("Check against theory", self.check_against_theory, "secondary"), ("Save interpretation", self.save, "primary"),] if self.name else [])
         self.header(parent, "Define what symbols mean", "Interpretations",
                     "Set the domain, map constants, and interpret detected predicates and functions in Python.",
                     actions)
@@ -180,20 +180,20 @@ class InterpretationsPage(Page):
         editor.pack(fill="x")
         editor.set(source)
         editor.on_change(lambda: self.edits.__setitem__((self.name, kind, symbol), editor.get()))
-        result = self.results.get((self.name, kind, symbol))
         foot = tk.Frame(card.body, bg=T.WHITE)
         foot.pack(fill="x", pady=(14, 0))
-        message = lbl(foot, "", "mono_small", T.GREEN, wrap=True)
-        message.pack(side="left", fill="x", expand=True, padx=(0, 12))
-        if result:
-            message.configure(text=result[0], fg=T.GREEN if result[1] else T.RED)
-        elif saved:
-            message.configure(text="Saved", fg=T.GREEN)
-        Btn(foot, "Save " + ("predicate" if kind == "predicates" else "function"),
-            lambda: self._run(editor, kind, symbol, arity, True), "primary", pady=10).pack(side="right")
-        Btn(foot, "Test " + ("predicate" if kind == "predicates" else "function"),
-            lambda: self._run(editor, kind, symbol, arity, False), "secondary", pady=10).pack(side="right", padx=(0, 10))
 
+        Btn(
+            foot, "Save " + ("predicate" if kind == "predicates" else "function"),
+            lambda: self._run(editor, kind, symbol, arity, True),
+            "primary", pady=10,
+        ).pack(side="right")
+
+        Btn(
+            foot, "Test " + ("predicate" if kind == "predicates" else "function"),
+            lambda: self._run(editor, kind, symbol, arity, False),
+            "secondary", pady=10,
+        ).pack(side="right", padx=(0, 10))
     # ---------------------------------------------------------- behaviour
     def _domain_typed(self):
         ok, message = domain_status(self.domain_field.get())
@@ -235,21 +235,70 @@ class InterpretationsPage(Page):
     def _run(self, editor, kind, symbol, arity, save):
         source = editor.get()
         action = self.ws.save_symbol if save else self.ws.test_symbol
+
         try:
             results = action(self.name, kind, symbol, arity, source)
         except ValueError as error:
-            self.results[(self.name, kind, symbol)] = (str(error), False)
+            messagebox.showerror(
+                "Interpretation error",
+                str(error),
+                parent=self.app,
+            )
             self.edits[(self.name, kind, symbol)] = source
-            self.render()
             return
-        shown = results[:4]
-        text = "   ".join(f"{call} → {value}" for call, value in shown) + ("   …" if len(results) > 4 else "")
-        self.results[(self.name, kind, symbol)] = ((text or "Defined") + ("   ·   saved" if save else ""), True)
+
         self.edits[(self.name, kind, symbol)] = source
-        self.render()
+
+        if save:
+            self.app.data_changed(rebuild=True)
+            messagebox.showinfo(
+                "Saved",
+                f"{symbol}/{arity} saved in interpretation “{self.name}”.",
+                parent=self.app,
+            )
+        else:
+            text = "\n".join(f"{call} → {value}" for call, value in results)
+            messagebox.showinfo(
+                "Test results",
+                text or "No test cases (the domain is empty).",
+                parent=self.app,
+            )
 
     def save(self):
         ok, _ = self.app.guard(self.ws.save_interpretation, self.name)
         if ok:
             self.app.data_changed(rebuild=True)
             self.app.toast(f"Interpretation “{self.name}” saved", "green")
+
+    def check_against_theory(self):
+        ok, _ = self.app.guard(self.ws.save_interpretation, self.name)
+        if not ok:
+            return
+        ok, results = self.app.guard(self.ws.check_interpretation_against_theory,self.name,)
+        if not ok:
+            return
+
+        if not results:
+            messagebox.showinfo(
+                "Interpretation check",
+                "No facts in the theory to check.",
+                parent=self.app,
+            )
+            return
+
+        lines = [
+            f"{'TRUE' if value is True else 'FALSE' if value is False else 'UNKNOWN'}  {formula}"
+            for formula, value in results
+        ]
+        satisfies_theory = all(value is True for _, value in results)
+        summary = (
+            "This interpretation satisfies all theory facts."
+            if satisfies_theory
+            else "This interpretation is NOT a model of the theory facts."
+        )
+
+        messagebox.showinfo(
+            "Interpretation check",
+            summary + "\n\n" + "\n".join(lines),
+            parent=self.app,
+        )

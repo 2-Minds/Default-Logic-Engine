@@ -20,7 +20,7 @@ class HistoryRepository:
             "theory_id": snapshot["theory_id"],
             "created_at": snapshot["created_at"].isoformat(),
             "timestamp": snapshot["timestamp"].isoformat(),
-            "theory":  self.serializer.serialize_theory(snapshot["theory"], snapshot["domain"]),
+            "theory":  self.serializer.serialize_theory(snapshot["theory"]),
             "interpretations": {
                 name: self.serializer.serialize_interpretation(interpretation).hex()
                 for name, interpretation in snapshot["interpretations"].items()
@@ -96,7 +96,7 @@ class HistoryRepository:
         if not isinstance(data, dict):
             raise TypeError("Version data must be a dictionary")
 
-        theory, domain = self.serializer.deserialize_theory(data["theory"])
+        theory = self.serializer.deserialize_theory(data["theory"])
         if theory.id != data["theory_id"]:
             raise ValueError("Theory ID mismatch in version data")
         interpretations = {
@@ -115,7 +115,6 @@ class HistoryRepository:
             theory_id=data["theory_id"],
             theory=theory,
             created_at=datetime.fromisoformat(data["created_at"]),
-            domain=domain,
             interpretations=interpretations,
             extensions=extensions,
             traces=traces

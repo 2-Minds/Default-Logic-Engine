@@ -30,7 +30,6 @@ class TheoryRepository:
     def save_theory(
         self,
         theory,
-        domain,
         created_at,
         filepath,
         interpretations=None,
@@ -39,7 +38,7 @@ class TheoryRepository:
     ):
         filepath = self._get_filepath(filepath)
         data = {
-            "theory": self.serializer.serialize_theory(theory, domain),
+            "theory": self.serializer.serialize_theory(theory),
             "created_at": created_at.isoformat(),
             "interpretations": {
                 name: self.serializer.serialize_interpretation(interpretation).hex()
@@ -74,7 +73,7 @@ class TheoryRepository:
         except json.JSONDecodeError:
             raise ValueError(f"Theory file '{filepath}' contains invalid JSON.")
 
-        theory, domain = self.serializer.deserialize_theory(data["theory"])
+        theory = self.serializer.deserialize_theory(data["theory"])
 
         created_at = datetime.fromisoformat(data["created_at"])
 
@@ -93,7 +92,7 @@ class TheoryRepository:
             for trace in data.get("traces", [])
         ]
 
-        return theory, domain, created_at, interpretations, extensions, traces
+        return theory, created_at, interpretations, extensions, traces
 
     def delete_theory(self, filepath):
         filepath = self._get_filepath(filepath)

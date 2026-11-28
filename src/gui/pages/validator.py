@@ -2,7 +2,7 @@
 import tkinter as tk
 
 from src.gui import theme as T
-from src.gui.controller import domain_status, parse_formula
+from src.gui.controller import parse_formula
 from src.gui.formatting import fmt_formula, plural
 from src.gui.pages.base import Page
 from src.gui.pages.panels import DefaultsPanel, FactsPanel, ScratchAdapter
@@ -52,15 +52,6 @@ class ValidatorPage(Page):
         card = Card(parent, padx=22, pady=22)
         lbl(card.body, "Theory", "h2").pack(anchor="w")
         lbl(card.body, "Build it just like a new theory.", "small", T.MUTED).pack(anchor="w", pady=(4, 14))
-        lbl(card.body, "Domain", "bold").pack(anchor="w", pady=(0, 8))
-        row = tk.Frame(card.body, bg=T.WHITE)
-        row.pack(fill="x")
-        Btn(row, "Apply domain", self.apply_domain, "primary", padx=18, pady=10).pack(side="right", padx=(10, 0))
-        self.domain_field = Field(row, "a, b, c", on_change=self._domain_typed, on_submit=self.apply_domain)
-        self.domain_field.pack(side="left", fill="x", expand=True)
-        self.domain_msg = lbl(card.body, "", "small", T.GREEN)
-        self.domain_msg.pack(anchor="w", pady=(6, 14))
-        self.domain_field.set(self.ws.scratch.domain_text)
         adapter = ScratchAdapter(self.ws)
         FactsPanel(card.body, self.app, adapter, self._changed, compact=True).pack(fill="x", pady=(0, 14))
         DefaultsPanel(card.body, self.app, adapter, self._changed, compact=True).pack(fill="x")
@@ -143,7 +134,7 @@ class ValidatorPage(Page):
             lbl(line, cand.status, "bold", colour).pack(side="left", padx=(0, 22))
             lbl(line, cand.detail, "small", T.MUTED).pack(side="left")
         complete = {True: "complete", False: "not yet correct", None: "unknown"}[r.complete]
-        lbl(inner, f"Syntax: passed  ·  Domain: {'passed' if r.domain_ok else 'check constants'}  ·  "
+        lbl(inner, f"Syntax: passed  ·  "
                    f"Candidates: {r.correct} of {len(r.candidates)} correct  ·  Complete set: {complete}",
             "small", fg, wrap=True).pack(fill="x", pady=(14, 0))
 
@@ -151,16 +142,6 @@ class ValidatorPage(Page):
     def _changed(self):
         self.report = None
         self.render()
-
-    def _domain_typed(self):
-        ok, message = domain_status(self.domain_field.get())
-        self.domain_field.set_error(not ok and bool(self.domain_field.get().strip()))
-        self.domain_msg.configure(text=message if self.domain_field.get().strip() else "", fg=T.GREEN if ok else T.RED)
-
-    def apply_domain(self):
-        ok, _ = self.app.guard(self.ws.scratch_apply_domain, self.domain_field.get())
-        if ok:
-            self._changed()
 
     def _formula_typed(self):
         text = self.formula_field.get().strip()
@@ -170,7 +151,7 @@ class ValidatorPage(Page):
             self.formula_button.set_enabled(False)
             return
         try:
-            parse_formula(text, self.ws.scratch_domain())
+            parse_formula(text)
         except ValueError as error:
             self.formula_field.set_error(True)
             self.formula_msg.configure(text=str(error))

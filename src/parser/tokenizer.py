@@ -159,13 +159,13 @@ class Tokenizer:
             if self._skip_whitespace(): continue
             if self.current_char.isalpha():
                 identifier = self._read_identifier()
-                if identifier == "exists":
+                if identifier.lower() == "exists":
                     self.tokens.append(Token(TokenType.EXISTS, "∃", self.position - 6))
-                elif identifier == "forall":
+                elif identifier.lower() == "forall":
                     self.tokens.append(Token(TokenType.FORALL, "∀", self.position - 6))
-                elif identifier == "T":
+                elif identifier.lower() == "t" or identifier.lower() == "true":
                     self.tokens.append(Token(TokenType.TRUE, "⊤", self.position - 1))
-                elif identifier == "F":
+                elif identifier.lower() == "f" or identifier.lower() == "false":
                     self.tokens.append(Token(TokenType.FALSE, "⊥", self.position - 1))
                 else:
                     self.tokens.append(Token(TokenType.IDENTIFIER, identifier, self.position - len(identifier)))

@@ -2,9 +2,8 @@ from src.models.terms import *
 from src.parser.tokenizer import TokenType
 
 class TermParser:
-    def __init__(self, tokenizer, domain):
+    def __init__(self, tokenizer):
         self.tokenizer = tokenizer
-        self.domain = domain
 
     def parse_term(self):
         if self.tokenizer.is_at_end():
@@ -14,13 +13,11 @@ class TermParser:
             next_token = self.tokenizer.peek_token(1)
             if next_token.type == TokenType.LPAREN:
                 return self.parse_function_term()
-            elif term.value in self.domain:
-                return self.parse_constant()
-            else:
+            elif term.value.islower():
                 return self.parse_variable()
-        else:
-            raise SyntaxError("Expected a term")
-
+            elif term.value[0].isupper():
+                return self.parse_constant()
+        raise SyntaxError("Expected a term")
 
     def parse_variable(self):
         token = self.tokenizer.consume(TokenType.IDENTIFIER)

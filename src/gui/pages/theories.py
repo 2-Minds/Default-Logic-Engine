@@ -4,7 +4,6 @@ import tkinter as tk
 from src.gui import theme as T
 from src.gui.formatting import fmt_edited, plural
 from src.gui.pages.base import Page
-from src.gui.controller import domain_status
 from src.gui.widgets import Btn, Card, Field, lbl
 
 
@@ -40,7 +39,7 @@ class TheoriesPage(Page):
         info = tk.Frame(left, bg=T.BLUE_SOFT)
         info.pack(fill="x", pady=(22, 0))
         lbl(info, "A separate context for every theory", "h3", T.BLUE, bg=T.BLUE_SOFT).pack(anchor="w", padx=26, pady=(20, 6))
-        lbl(info, "Facts, defaults, domain, interpretations, and saved versions belong to the selected theory. "
+        lbl(info, "Facts, defaults, interpretations, and saved versions belong to the selected theory. "
                   "All activity keeps a workspace-wide record.", "small", T.MUTED, bg=T.BLUE_SOFT,
             wrap=True).pack(fill="x", padx=26)
         lbl(info, "Opening a theory switches the context across all reasoning views.", "small", T.FAINT,
@@ -87,8 +86,7 @@ class TheoriesPage(Page):
             lbl(top, s.theory.name, "h3").pack(side="left")
             if s.is_current:
                 lbl(top, "Current", "small", T.BLUE).pack(side="right")
-            lbl(inner, f"{plural(s.facts, 'fact')} · {plural(s.defaults, 'default')} · "
-                       f"{plural(s.domain_size, 'domain element')}", "small", T.MUTED).pack(anchor="w", pady=(6, 12))
+            lbl(inner, f"{plural(s.facts, 'fact')} · {plural(s.defaults, 'default')}", "small", T.MUTED).pack(anchor="w", pady=(6, 12))
             foot = tk.Frame(inner, bg=box["bg"])
             foot.pack(fill="x")
             lbl(foot, fmt_edited(s.edited_at), "small", T.FAINT).pack(side="left", pady=(10, 0))
@@ -101,15 +99,10 @@ class TheoriesPage(Page):
         card = Card(parent, padx=24, pady=22)
         card.pack(fill="x")
         lbl(card.body, "Add theory", "h2").pack(anchor="w")
-        lbl(card.body, "Start with a name and a domain.", "small", T.MUTED).pack(anchor="w", pady=(4, 18))
+        lbl(card.body, "Start with a name.", "small", T.MUTED).pack(anchor="w", pady=(4, 18))
         lbl(card.body, "Theory name", "bold").pack(anchor="w", pady=(0, 8))
         self.name_field = Field(card.body, "Birds on the island", font="body", on_submit=self.add)
         self.name_field.pack(fill="x")
-        lbl(card.body, "Domain", "bold").pack(anchor="w", pady=(16, 8))
-        self.domain_field = Field(card.body, "tweety, polly", font="mono", on_change=self._domain_typed, on_submit=self.add)
-        self.domain_field.pack(fill="x")
-        self.domain_msg = lbl(card.body, "Separate constants with commas.", "small", T.FAINT, wrap=True)
-        self.domain_msg.pack(fill="x", pady=(6, 14))
         lbl(card.body, "Logic: First-order default logic", "small", T.MUTED).pack(anchor="w", pady=(0, 16))
         Btn(card.body, "Add theory", self.add, "primary", pady=13).pack(fill="x")
 
@@ -137,16 +130,6 @@ class TheoriesPage(Page):
         self.delete_button.set_enabled(False)
 
     # ---------------------------------------------------------- behaviour
-    def _domain_typed(self):
-        text = self.domain_field.get().strip()
-        if not text:
-            self.domain_field.set_error(False)
-            self.domain_msg.configure(text="Separate constants with commas.", fg=T.FAINT)
-            return
-        ok, message = domain_status(text)
-        self.domain_field.set_error(not ok)
-        self.domain_msg.configure(text=message, fg=T.GREEN if ok else T.RED)
-
     def _confirm_typed(self):
         theory = self.ws.entries.get(self.pending)
         typed = self.confirm_field.get().strip()
@@ -160,7 +143,7 @@ class TheoriesPage(Page):
         self.app.toast("Theory opened", "blue")
 
     def add(self):
-        ok, theory = self.app.guard(self.ws.create_theory, self.name_field.get(), self.domain_field.get())
+        ok, theory = self.app.guard(self.ws.create_theory, self.name_field.get())
         if ok:
             self.app.data_changed(rebuild=True)
             self.app.toast(f"Added and opened “{theory.name}”", "green")

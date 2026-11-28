@@ -210,7 +210,7 @@ class ConsequencePage(Page):
             self.button.set_enabled(False)
             return
         try:
-            parse_formula(text, self.ws.domain_of(self.ws.current))
+            parse_formula(text)
         except ValueError as error:
             self.field.set_error(True)
             self.feedback.configure(text=str(error), fg=T.RED)

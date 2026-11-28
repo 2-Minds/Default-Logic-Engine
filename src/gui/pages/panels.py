@@ -42,11 +42,11 @@ class ScratchAdapter:
 
     def check_fact(self, text):
         from src.gui.controller import parse_formula
-        parse_formula(text, self.ws.scratch_domain())
+        parse_formula(text)
 
     def check_default(self, text):
         from src.gui.controller import parse_default
-        parse_default(text, self.ws.scratch_domain())
+        parse_default(text)
 
     add_fact = lambda self, text: self.ws.scratch_add_fact(text)
     add_default = lambda self, text: self.ws.scratch_add_default(text)
@@ -233,6 +233,6 @@ class DefaultsPanel(RulePanel):
     subtitle = "Defeasible rules, applied when consistent."
     add_title = "Add a default rule"
     placeholder = "Prerequisite : justification / conclusion"
-    hint = "Variables are grounded over the current domain."
+    hint = "Variables are grounded over the theory’s constants."
     add_label = "Add rule"
     unit = ("rule", "rules")

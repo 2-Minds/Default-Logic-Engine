@@ -6,13 +6,12 @@ from src.parser.tokenizer import TokenType
 
 class DefaultParser:
 
-    def __init__(self, tokenizer, domain=None):
+    def __init__(self, tokenizer):
         self.tokenizer = tokenizer
-        self.domain = domain if domain is not None else set()
 
         # FormulaParser shares the same tokenizer.
         # This allows both parsers to advance the same token cursor.
-        self.formula_parser = FormulaParser(tokenizer, self.domain)
+        self.formula_parser = FormulaParser(tokenizer)
 
     # Public method: parse one complete default rule
     def parse_default(self, name=None):
@@ -174,61 +173,3 @@ class DefaultParser:
                 return True
 
             offset += 1
-
-
-# ==================================================
-# SELF-TEST SUITE
-# ==================================================
-if __name__ == "__main__":
-    from src.parser.tokenizer import Tokenizer
-
-    def test_default(source, domain=None, name=None):
-        print(f"Input:  {source}")
-        try:
-            tokenizer = Tokenizer(source)
-            parser = DefaultParser(tokenizer, domain or [])
-            rule = parser.parse_default(name=name)
-
-            print(f"Output: {rule!r}")
-            print(f"String: {rule.to_string()}")
-            print("-" * 60)
-            return rule
-        except (SyntaxError, ValueError, TypeError) as e:
-            print(f"Error:  {e}")
-            print("-" * 60)
-            return None
-
-    print("=== 1. ALL THREE VALID RULE FORMATS ===")
-    test_default("Bird(x) : Flies(x) / Flies(x)")
-    test_default("(Bird(x) : Flies(x)) / Flies(x)")
-    test_default("(Bird(x) : Flies(x)) / (Flies(x))")
-    test_default("(Bird(x) : Flies(x)) / (Flies(x) & HasWings(x))")
-
-    print("\n=== 2. MULTIPLE JUSTIFICATIONS & COMPLEX PREREQUISITES ===")
-    test_default("Bird(x) : Flies(x), ~Penguin(x) / Flies(x)")
-    test_default("(Bird(x) & Healthy(x)) : Flies(x) / Flies(x)")
-    test_default("Bird(Tweety) : Flies(Tweety) / Flies(Tweety)", domain=["Tweety"])
-    test_default("(∀ x Bird(x) : Flies(x)) / CanFly")
-
-    print("\n=== 3. EMPTY PREREQUISITE OR EMPTY JUSTIFICATIONS ===")
-    test_default(": Flies(x) / Flies(x)")
-    test_default("(: Flies(x)) / Flies(x)")
-    test_default("Bird(x) : / Animal(x)")
-    test_default("(Bird(x) :) / (Animal(x))")
-    test_default(": / Rain")
-
-    print("\n=== 4. ROUND-TRIP TEST (PARSE -> TO_STRING -> PARSE AGAIN) ===")
-    original = test_default("Bird(x) : Flies(x), ~Wounded(x) / Flies(x)")
-    if original:
-        reparsed = test_default(original.to_string())
-        assert original == reparsed
-        print("[PASS] Round-trip serialization matches original rule!")
-        print("-" * 60)
-
-    print("\n=== 5. INVALID DEFAULT RULES (SHOULD PRINT CLEAN ERRORS) ===")
-    test_default("")
-    test_default("Bird(x) Flies(x) / Flies(x)")
-    test_default("Bird(x) : Flies(x)")
-    test_default("Bird(x) : Flies(x) /")
-    test_default("Bird(x) : Flies(x), / Flies(x)")
-    test_default("Bird(x) : , Flies(x) / Flies(x)")

@@ -19,10 +19,9 @@ from src.parser.term_parser import TermParser
 
 class FormulaParser:
 
-    def __init__(self, tokenizer, domain):
+    def __init__(self, tokenizer):
         self.tokenizer = tokenizer
-        self.term_parser = TermParser(tokenizer, domain)
-        self.domain = domain
+        self.term_parser = TermParser(tokenizer)
 
     # Public method: parse one complete formula
     
@@ -167,11 +166,6 @@ class FormulaParser:
         # Uppercase identifier without arguments:
         # Bird
         if token.value[0].isupper():
-            # Reject domain constants used alone as formulas
-            if token.value in self.domain:
-                raise SyntaxError(
-                    f"Constant '{token.value}' cannot be used as a formula"
-                )
             self.tokenizer.consume(TokenType.IDENTIFIER)
             return PredicateOrProposition(token.value, [])
         raise SyntaxError(
@@ -217,11 +211,7 @@ class FormulaParser:
         if second.type in (TokenType.EQUALS, TokenType.NOT_EQUALS):
             return True
 
-        # A domain constant can be used in an equality
-        return first.value in self.domain and second.type in (
-            TokenType.EQUALS,
-            TokenType.NOT_EQUALS,
-        )
+        return False
 
     # Parse equality: x = y or x != y
     def parse_equality(self):

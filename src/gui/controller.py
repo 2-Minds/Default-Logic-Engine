@@ -75,16 +75,28 @@ def parse_domain(text: str) -> set:
     parts = [part.strip() for part in (text or "").split(",")]
     parts = [part for part in parts if part]
     if not parts:
-        raise ValueError("Enter at least one domain element.")
-    seen = []
+        return set()
+    domain = set()
     for part in parts:
-        if not IDENTIFIER.match(part):
-            raise ValueError(f"'{part}' is not a valid constant name (letters, digits and _ only).")
-        if part in seen:
+        if re.fullmatch(r"[+-]?\d+", part):
+            value = int(part)
+        elif re.fullmatch(r"[+-]?(?:\d+\.\d*|\.\d+)", part):
+            value = float(part)
+        else:
+            if not IDENTIFIER.fullmatch(part):
+                raise ValueError(
+                    f"'{part}' is not a valid constant name "
+                    "(letters, digits and _ only)."
+                )
+            value = part
+        if value in domain:
             raise ValueError(f"'{part}' appears twice in the domain.")
-        seen.append(part)
-    return set(seen)
+        domain.add(value)
+    return domain
 
+def format_domain(domain):
+    ordered = sorted(domain, key=lambda value: (type(value).__name__, str(value)))
+    return ", ".join(str(value) for value in ordered)
 
 def domain_status(text: str):
     """(ok, message) for the live line under a domain field."""
@@ -95,12 +107,12 @@ def domain_status(text: str):
     return True, f"{plural(len(domain), 'element')} · valid domain"
 
 
-def parse_formula(text: str, domain) -> Formula:
+def parse_formula(text: str) -> Formula:
     text = (text or "").strip()
     if not text:
         raise ValueError("Enter a formula.")
     try:
-        formula = FormulaParser(Tokenizer(text), set(domain)).parse_formula()
+        formula = FormulaParser(Tokenizer(text)).parse_formula()
     except Exception as error:  # parser raises SyntaxError, IndexError, ...
         raise ValueError(friendly_error(error))
     result = Validator().validate_formula(formula)
@@ -109,12 +121,12 @@ def parse_formula(text: str, domain) -> Formula:
     return formula
 
 
-def parse_default(text: str, domain) -> DefaultRule:
+def parse_default(text: str) -> DefaultRule:
     text = (text or "").strip()
     if not text:
         raise ValueError("Enter a default rule.")
     try:
-        rule = DefaultParser(Tokenizer(text), set(domain)).parse_default()
+        rule = DefaultParser(Tokenizer(text)).parse_default()
     except Exception as error:
         raise ValueError(friendly_error(error))
     result = Validator().validate_default(rule)
@@ -171,7 +183,6 @@ class TheorySummary:
     theory: DefaultTheory
     facts: int
     defaults: int
-    domain_size: int
     edited_at: datetime
     is_current: bool
 
@@ -229,7 +240,6 @@ class CandidateReport:
 @dataclass
 class SubmissionReport:
     syntax_ok: bool
-    domain_ok: bool
     candidates: list
     correct: int
     complete: object
@@ -242,7 +252,6 @@ class SubmissionReport:
 @dataclass
 class Scratch:
     """Throw-away theory + candidate extensions of the Extension validator."""
-    domain_text: str = ""
     facts: list = field(default_factory=list)
     defaults: list = field(default_factory=list)
     draft: list = field(default_factory=list)
@@ -273,7 +282,7 @@ class Workspace:
         known_files = set()
         for filename in sorted(self.theory_repo.list_saved_theories()):
             try:
-                theory, _d, created_at, _i, extensions, traces = self.ts.load_theory(
+                theory, created_at, _i, extensions, traces = self.ts.load_theory(
                     self.theory_repo, filename, self.history_repo)
             except Exception as error:
                 self.load_errors.append(f"{filename}: {friendly_error(error)}")
@@ -326,7 +335,7 @@ class Workspace:
             if query and query not in (theory.name or "").lower():
                 continue
             rows.append(TheorySummary(theory, len(theory.get_facts()), len(theory.get_defaults()),
-                                      len(self.domain_of(theory)), self._edited_at(tid),
+                                      self._edited_at(tid),
                                       tid == self.store.data.get("current")))
         return rows
 
@@ -334,23 +343,19 @@ class Workspace:
         """Sidebar keeps a stable alphabetical-by-creation feel: current first, then recent."""
         return [self.entries[tid] for tid in self._sorted_ids()]
 
-    def domain_of(self, theory):
-        return sorted(self.ts._get_domain(theory))
-
     def open_theory(self, theory_id):
         if theory_id not in self.entries:
             raise ValueError("That theory no longer exists.")
         self.store.data["current"] = theory_id
         self.store.save()
 
-    def create_theory(self, name, domain_text):
+    def create_theory(self, name):
         name = (name or "").strip()
         if not name:
             raise ValueError("Give the theory a name.")
         if any((t.name or "").strip().lower() == name.lower() for t in self.entries.values()):
             raise ValueError(f"A theory called “{name}” already exists.")
-        domain = parse_domain(domain_text)
-        theory = self.ts.create_theory(name, domain)
+        theory = self.ts.create_theory(name)
         filename = f"{theory.id}.json"
         self.ts.save_theory(theory, datetime.now(), self.theory_repo, filename,
                             history_repository=self.history_repo)
@@ -360,7 +365,7 @@ class Workspace:
         meta["edited_at"] = datetime.now().isoformat()
         meta["edited_at_set"] = True
         self.store.data["current"] = theory.id
-        self.store.log("theory_created", theory.id, name, f"{name} · {plural(len(domain), 'domain element')}", "blue")
+        self.store.log("theory_created", theory.id, name, name, "blue")
         self._saved()
         return theory
 
@@ -431,15 +436,15 @@ class Workspace:
 
     def check_fact(self, text):
         theory = self.require_current()
-        parse_formula(text, self.domain_of(theory))
+        parse_formula(text)
 
     def check_default(self, text):
         theory = self.require_current()
-        parse_default(text, self.domain_of(theory))
+        parse_default(text)
 
     def add_fact(self, text):
         theory = self.require_current()
-        formula = parse_formula(text, self.domain_of(theory))
+        formula = parse_formula(text)
         if formula in theory.get_facts():
             raise ValueError("This fact is already in the theory.")
         self.ts.add_fact(theory, text)
@@ -458,7 +463,7 @@ class Workspace:
 
     def edit_fact(self, old_formula, new_text):
         theory = self.require_current()
-        new = parse_formula(new_text, self.domain_of(theory))
+        new = parse_formula(new_text)
         if new == old_formula:
             return
         if new in theory.get_facts():
@@ -478,7 +483,7 @@ class Workspace:
 
     def add_default(self, text, note=""):
         theory = self.require_current()
-        rule = parse_default(text, self.domain_of(theory))
+        rule = parse_default(text)
         if rule in theory.get_defaults():
             raise ValueError("This default rule is already in the theory.")
         self.ts.add_default(theory, text)
@@ -501,7 +506,7 @@ class Workspace:
 
     def edit_default(self, old_rule, new_text):
         theory = self.require_current()
-        new = parse_default(new_text, self.domain_of(theory))
+        new = parse_default(new_text)
         if new == old_rule:
             return
         if new in theory.get_defaults():
@@ -513,15 +518,6 @@ class Workspace:
         if old_text in meta["notes"]:
             meta["notes"][new_shown] = meta["notes"].pop(old_text)
         self._changed(theory, "default_edited", f"{old_text} → {new_shown}")
-
-    def set_domain(self, text):
-        theory = self.require_current()
-        domain = parse_domain(text)
-        if domain == set(self.domain_of(theory)):
-            return False
-        self.ts.register_domain(theory, domain)
-        self._changed(theory, "domain_changed", "{ " + ", ".join(sorted(domain)) + " }")
-        return True
 
     # ----------------------------------------------------------- reasoning
     def _changed(self, theory, event_type, detail, content=True):
@@ -568,8 +564,7 @@ class Workspace:
 
     def default_label(self, theory, ground_rule):
         """Map a (possibly grounded) default of an extension to 'd1', 'd2', ..."""
-        domain = self.domain_of(theory)
-        names = sorted(set(domain) | set(_constant_names(theory)))
+        names = sorted(_constant_names(theory))
         for row in self.defaults(theory):
             if row.rule == ground_rule:
                 return row.label
@@ -617,8 +612,11 @@ class Workspace:
             return None
 
     def _trace_steps(self, theory, extension, trace, label, applied_labels):
-        facts = [row.text for row in self.facts(theory)]
-        steps = [("Start with the facts", ", ".join(facts) or "The theory has no facts.")]
+        if trace is not None and trace.initial_facts:
+            initial_texts = sorted(fmt_formula(f) for f in trace.initial_facts)
+        else:
+            initial_texts = [row.text for row in self.facts(theory)]
+        steps = [("Start with the facts", ", ".join(initial_texts) or "The theory has no facts.")]
         reasoning = LogicalEntailment()
         if trace is not None:
             for iteration in trace.iterations:
@@ -631,9 +629,8 @@ class Workspace:
                     steps.append(("Add the conclusion", f"{fmt_formula(rule.conclusion)} enters {label}."))
         # defaults whose justification clashes with the extension
         applied_rules = set(extension.get_applied_defaults())
-        domain = self.domain_of(theory)
         for row in self.defaults(theory):
-            for ground in self._ground_instances(theory, row.rule, domain):
+            for ground in self._ground_instances(theory, row.rule):
                 if ground in applied_rules:
                     continue
                 for justification in ground.justifications:
@@ -648,11 +645,11 @@ class Workspace:
                         break
         return steps
 
-    def _ground_instances(self, theory, rule, domain):
+    def _ground_instances(self, theory, rule):
         variables = sorted(rule.get_variables(), key=lambda v: v.name)
         if not variables:
             return [rule]
-        names = sorted(set(domain) | set(_constant_names(theory)))
+        names = sorted(_constant_names(theory))
         if len(names) ** len(variables) > 500:
             return []
         out = []
@@ -674,9 +671,22 @@ class Workspace:
         return [(f"E{i}", r) for i, r in enumerate(reports, 1)]
 
     # --------------------------------------------------------- consequence
+    def check_interpretation_against_theory(self, name):
+        theory = self.require_current()
+        interpretation = self.ts.get_interpretations(theory).get(name)
+        if interpretation is None:
+            raise ValueError("Save the interpretation before checking it.")
+
+        results = []
+        for fact in sorted(theory.get_facts(), key=lambda f: f.to_string()):
+            value = interpretation.evaluate_formula(fact, {})
+            results.append((fact.to_string(), value))
+
+        return results
+
     def check_consequence(self, text, mode="credulous"):
         theory = self.require_current()
-        formula = parse_formula(text, self.domain_of(theory))
+        formula = parse_formula(text)
         result = self.ensure_result(theory)
         proof = self.rs.check_classical_entailment(theory, formula)
         credulous = self.rs.check_credulous_consequence(result, formula)
@@ -706,10 +716,10 @@ class Workspace:
         return classify_consequence(formula, result).classification
 
     # --------------------------------------------------------- versions
-    def _signature(self, theory, domain, interpretations):
+    def _signature(self, theory, interpretations):
         return {"facts": {fmt_formula(f) for f in theory.get_facts()},
                 "defaults": {fmt_default(d) for d in theory.get_defaults()},
-                "domain": set(domain), "interps": set(interpretations)}
+                "interps": set(interpretations)}
 
     @staticmethod
     def _diff_label(previous, current):
@@ -724,8 +734,6 @@ class Workspace:
 
         one("fact", current["facts"] - previous["facts"], previous["facts"] - current["facts"])
         one("default", current["defaults"] - previous["defaults"], previous["defaults"] - current["defaults"])
-        if current["domain"] != previous["domain"]:
-            parts.append("Domain changed")
         one("interpretation", current["interps"] - previous["interps"], previous["interps"] - current["interps"])
         if not parts:
             return ""
@@ -739,13 +747,13 @@ class Workspace:
         if cached is not None:
             return cached
         snapshots = self.history_repo.get_theory_history(theory.id)
-        sigs = [self._signature(s.theory, s.domain, s.interpretations) for s in snapshots]
+        sigs = [self._signature(s.theory, s.interpretations) for s in snapshots]
         distinct = []
         for snapshot, sig in zip(snapshots, sigs):
             if distinct and distinct[-1][1] == sig:
                 continue
             distinct.append((snapshot, sig))
-        current_sig = self._signature(theory, self.ts._get_domain(theory), self.ts.get_interpretations(theory))
+        current_sig = self._signature(theory, self.ts.get_interpretations(theory))
         merged = distinct and distinct[-1][1] == current_sig
         history = distinct[:-1] if merged else distinct
         rows = []
@@ -779,7 +787,7 @@ class Workspace:
         result = self.last_result(theory)
         version = TheoryVersion.create(
             theory_id=theory.id, theory=theory, created_at=ctx["created_at"],
-            domain=self.ts._get_domain(theory), interpretations=self.ts.get_interpretations(theory),
+            interpretations=self.ts.get_interpretations(theory),
             extensions=list(result.extensions) if result else [], traces=list(result.traces) if result else [])
         self.history_repo.save_version(version)
         self._vcache.pop(theory.id, None)
@@ -792,7 +800,7 @@ class Workspace:
         theory = self.require_current()
         target = next((r for r in self.versions(theory) if r.version_id == version_id), None)
         ctx = self.ts._persistence[theory.id]
-        restored, _domain, _created, interps, extensions, traces = self.ts.restore_version(
+        restored, _created, interps, extensions, traces = self.ts.restore_version(
             theory, version_id, self.history_repo, self.theory_repo,
             self.store.meta(theory.id)["file"], ctx["created_at"])
         self.entries[restored.id] = restored
@@ -838,7 +846,7 @@ class Workspace:
         return list(self.store.meta(theory.id)["interps"].keys())
 
     def _opaque_draft(self, interp):
-        return {"domain": ", ".join(sorted(interp.domain)), "constants": dict(interp.constants),
+        return {"domain": format_domain(interp.domain), "constants": dict(interp.constants),
                 "predicates": {}, "functions": {}, "opaque": True, "saved": True}
 
     def new_interpretation(self, name):
@@ -849,7 +857,7 @@ class Workspace:
         meta = self.store.meta(theory.id)
         if name in meta["interps"]:
             raise ValueError(f"An interpretation called “{name}” already exists.")
-        meta["interps"][name] = {"domain": ", ".join(self.domain_of(theory)), "constants": {},
+        meta["interps"][name] = {"domain": "", "constants": {},
                                  "predicates": {}, "functions": {}, "saved": False}
         self._auto_map_constants(theory, meta["interps"][name])
         self.store.save()
@@ -885,7 +893,7 @@ class Workspace:
         theory = self.require_current()
         domain = parse_domain(text)
         draft = self.interpretation(name)
-        draft["domain"] = ", ".join(sorted(domain))
+        draft["domain"] = format_domain(domain)
         self._auto_map_constants(theory, draft)
         self.store.save()
         return draft
@@ -933,24 +941,38 @@ class Workspace:
 
     def _evaluate(self, function, symbol, arity, domain, is_function):
         results = []
-        for count, values in enumerate(product(sorted(domain), repeat=arity)):
+        ordered_domain = sorted(
+            domain,
+            key=lambda value: (type(value).__name__, str(value)),
+        )
+        for count, values in enumerate(product(ordered_domain, repeat=arity)):
             if count >= MAX_TEST_CALLS:
                 break
+            arguments_text = ", ".join(str(value) for value in values)
             try:
                 value = function(*values)
             except Exception as error:
-                raise ValueError(f"{symbol}({', '.join(values)}) raised {type(error).__name__}: {error}")
+                raise ValueError(
+                    f"{symbol}({arguments_text}) raised "
+                    f"{type(error).__name__}: {error}"
+                )
             if is_function:
                 if value not in domain:
-                    raise ValueError(f"{symbol}({', '.join(values)}) returned {value!r}, which is not in the domain.")
+                    raise ValueError(
+                        f"{symbol}({arguments_text}) returned {value!r}, "
+                        "which is not in the domain."
+                    )
             elif not isinstance(value, bool):
-                raise ValueError(f"{symbol}({', '.join(values)}) returned {value!r}; return True or False.")
-            results.append((f"{symbol}({', '.join(values)})", value))
+                raise ValueError(
+                    f"{symbol}({arguments_text}) returned {value!r}; "
+                    "return True or False."
+                )
+            results.append((f"{symbol}({arguments_text})", value))
         return results
 
     def test_symbol(self, name, kind, symbol, arity, source):
         draft = self.interpretation(name)
-        domain = set(e.strip() for e in draft["domain"].split(",") if e.strip())
+        domain = parse_domain(draft["domain"])
         function = self.compile_symbol(source, symbol, arity)
         return self._evaluate(function, symbol, arity, domain, kind == "functions")
 
@@ -1015,51 +1037,42 @@ class Workspace:
         self._changed(theory, "interpretation_saved", name, content=False)
 
     # ----------------------------------------------------- validator scratch
-    def scratch_domain(self):
-        return parse_domain(self.scratch.domain_text)
-
-    def scratch_apply_domain(self, text):
-        parse_domain(text)
-        self.scratch.domain_text = ", ".join(sorted(parse_domain(text)))
-        self.scratch.touched = True
-
     def scratch_load_active(self):
         theory = self.require_current()
         scratch = self.scratch
-        scratch.domain_text = ", ".join(self.domain_of(theory))
         scratch.facts = [row.formula for row in self.facts(theory)]
         scratch.defaults = [row.rule for row in self.defaults(theory)]
         scratch.draft, scratch.candidates = [], []
         scratch.touched = True
 
     def scratch_add_fact(self, text):
-        formula = parse_formula(text, self.scratch_domain())
+        formula = parse_formula(text)
         if formula in self.scratch.facts:
             raise ValueError("This fact is already in the theory.")
         self.scratch.facts.append(formula)
         self.scratch.touched = True
 
     def scratch_edit_fact(self, index, text):
-        formula = parse_formula(text, self.scratch_domain())
+        formula = parse_formula(text)
         if formula in self.scratch.facts and self.scratch.facts[index] != formula:
             raise ValueError("This fact is already in the theory.")
         self.scratch.facts[index] = formula
 
     def scratch_add_default(self, text):
-        rule = parse_default(text, self.scratch_domain())
+        rule = parse_default(text)
         if rule in self.scratch.defaults:
             raise ValueError("This default rule is already in the theory.")
         self.scratch.defaults.append(rule)
         self.scratch.touched = True
 
     def scratch_edit_default(self, index, text):
-        rule = parse_default(text, self.scratch_domain())
+        rule = parse_default(text)
         if rule in self.scratch.defaults and self.scratch.defaults[index] != rule:
             raise ValueError("This default rule is already in the theory.")
         self.scratch.defaults[index] = rule
 
     def scratch_add_formula(self, text):
-        formula = parse_formula(text, self.scratch_domain())
+        formula = parse_formula(text)
         if formula in self.scratch.draft:
             raise ValueError("This formula is already in the draft.")
         self.scratch.draft.append(formula)
@@ -1089,20 +1102,13 @@ class Workspace:
 
     def validate_submission(self):
         scratch = self.scratch
-        domain = self.scratch_domain()
         theory = DefaultTheory(facts=scratch.facts, defaults=scratch.defaults, name="scratch")
-        self.ts._domains[theory.id] = set(domain)
         reasoning = LogicalEntailment()
         if not scratch.candidates:
             raise ValueError("Add at least one extension to validate.")
         reports, valid_candidates = [], []
-        domain_ok = True
         for i, formulas in enumerate(scratch.candidates, 1):
             label = f"E{i}"
-            outside = sorted({c.name if hasattr(c, "name") else str(c)
-                              for f in formulas for c in f.get_constants()} - set(domain))
-            if outside:
-                domain_ok = False
             try:
                 extension = Extension(formulas=formulas)
                 result = self.rs.validate_extensions(theory, [extension])[0]
@@ -1155,7 +1161,7 @@ class Workspace:
             headline, tone = "Some extensions are missing.", "amber"
             message = (f"Every candidate is correct, but the theory has {plural(expected, 'extension')} "
                        f"and you submitted {len(reports)}." if complete is False else "Every candidate is correct.")
-        report = SubmissionReport(True, domain_ok, reports, correct, complete, headline, message, tone)
+        report = SubmissionReport(True, reports, correct, complete, headline, message, tone)
         theory_name = self.current.name if self.current else "Custom submission"
         self.store.log("extensions_checked", self.current.id if self.current else None, theory_name,
                        f"Custom submission · {correct} of {len(reports)} correct", "green" if tone == "green" else "red")
