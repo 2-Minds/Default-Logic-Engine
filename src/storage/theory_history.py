@@ -4,6 +4,7 @@ import copy
 
 from src.models.theory import DefaultTheory
 
+# A snapshot of a theory at one point in time
 class TheoryVersion:
 
     def __init__(self, theory_id, theory, created_at, interpretations=None, extensions=None, traces=None):
@@ -34,6 +35,7 @@ class TheoryVersion:
             traces
         )
 
+    # Return summary information about the version
     def get_metadata(self):
         return {
             "version_id": self.version_id,
@@ -42,6 +44,7 @@ class TheoryVersion:
             "timestamp": self.timestamp,
         }
 
+    # Return the full saved content of the version
     def get_snapshot(self):
         return {
             "version_id": self.version_id,

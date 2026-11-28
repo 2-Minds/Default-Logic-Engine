@@ -4,6 +4,7 @@ from src.models.theory import DefaultTheory
 from src.models.terms import Constant, Term, FunctionTerm, Variable
 
 
+# The constants and function symbols used to build ground terms
 class TermUniverse:
     def __init__(self, constants = None, function_symbols = None):
         if constants is None:
@@ -31,6 +32,7 @@ class TermUniverse:
             if arity < 0:
                 raise ValueError("Functions arity must be non-negative")
 
+    # Collect the symbols from a theory
     def build(self, theory):
         if not isinstance(theory, DefaultTheory):
             raise TypeError("Theory must be DefaultTheory object")
@@ -52,6 +54,7 @@ class TermUniverse:
     def get_function_symbols(self):
         return set(self.function_symbols)
 
+    # Generate ground terms up to a given depth
     def generate_terms(self, max_depth):
         if not isinstance(max_depth, int) or isinstance(max_depth, bool):
             raise TypeError("max_depth must be an integer")
@@ -71,6 +74,7 @@ class TermUniverse:
     def get_ground_terms(self, max_depth):
         return self.generate_terms(max_depth)
 
+    # All ways to replace the variables by ground terms
     def get_ground_substitutions(self, variables, max_depth):
         if not isinstance(max_depth, int) or isinstance(max_depth, bool):
             raise TypeError("max_depth must be an integer")

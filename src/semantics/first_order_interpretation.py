@@ -8,6 +8,7 @@ from src.models.formulas import (
 
 from itertools import product
 
+# A finite first-order interpretation: domain, constants, functions, predicates
 class FirstOrderInterpretation:
     def __init__(self, domain, constants=None, functions=None, predicates=None):
         try:
@@ -30,6 +31,7 @@ class FirstOrderInterpretation:
         self.functions = self.functions.copy()
         self.predicates = self.predicates.copy()
 
+    # Validate the constant mapping
     def _check_constants(self):
         if not isinstance(self.constants, dict):
             raise TypeError("Constants must be a dictionary")
@@ -41,6 +43,7 @@ class FirstOrderInterpretation:
             if value not in self.domain:
                 raise ValueError("Constant interpretation must belong to the domain")
 
+    # Validate the function and predicate mappings
     def _check_functions_and_predicates(self):
         for mapping,symbol_type in [(self.functions, "Function"), (self.predicates, "Predicate")]:
             if not isinstance(mapping, dict):
@@ -58,6 +61,7 @@ class FirstOrderInterpretation:
                 if not callable(value):
                     raise TypeError(f'{symbol_type} interpretation must be callable')
 
+    # Validate a variable assignment
     def _check_assignment(self, assignment):
         if not isinstance(assignment, dict):
             raise TypeError(f'Assignment must be a dictionary')
@@ -68,6 +72,7 @@ class FirstOrderInterpretation:
                 raise ValueError(f'Assignment values must belong to the domain')
         return True
 
+    # Compute the value of a term in the domain
     def _evaluate_term(self, term, assignment):
         if isinstance(term, Variable):
             if term not in assignment:
@@ -94,6 +99,7 @@ class FirstOrderInterpretation:
             return result
         raise TypeError("Term must be a Variable, Constant, or FunctionTerm")
 
+    # Evaluate an atomic formula
     def _evaluate_predicate_or_proposition(self, predicate, assignment):
         if isinstance(predicate, PredicateOrProposition):
             key = (predicate.name, len(predicate.arguments))
@@ -112,6 +118,7 @@ class FirstOrderInterpretation:
             return result
         raise TypeError("Expected a PredicateOrProposition object")
 
+    # Evaluate any formula under an assignment
     def evaluate_formula(self, formula, assignment):
         self._check_assignment(assignment)
         if not isinstance(formula, Formula):
@@ -186,6 +193,7 @@ class FirstOrderInterpretation:
 
         raise TypeError(f"Unsupported formula type: {type(formula).__name__}")
 
+    # Return whether the formula is true under the assignment
     def satisfies(self, formula, assignment):
         evaluation = self.evaluate_formula(formula, assignment)
         if evaluation is None:

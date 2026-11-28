@@ -6,6 +6,7 @@ from src.logic.first_order.unification import unify_atoms, unify
 from src.logic.first_order.substitution import apply_substitution_to_clause
 from src.logic.first_order.standardization import standardize_apart_clauses
 
+# Resolve two clauses on complementary literals
 def resolve(clause1, clause2):
     clause1, clause2 = standardize_apart_clauses(clause1, clause2)
     complementary_literals = _find_complementary_literals(clause1, clause2)
@@ -40,6 +41,7 @@ def _find_complementary_literals(clause1, clause2):
 
     return complementary_literals
 
+# Build the resolvent using the unifier
 def apply_resolution_substitution(clause1, clause2, substitution):
     if not isinstance(clause1, Clause):
         raise TypeError("clause1 must be of type Clause")
@@ -49,6 +51,7 @@ def apply_resolution_substitution(clause1, clause2, substitution):
     substituted_clause2 = (apply_substitution_to_clause(clause2, substitution) if clause2 is not None else None)
     return substituted_clause1, substituted_clause2
 
+# Generate all resolvents from a set of clauses
 def resolve_all(clauses):
     if not isinstance(clauses, (list, tuple, set, frozenset)):
         raise TypeError("clauses must be a collection")
@@ -62,6 +65,7 @@ def resolve_all(clauses):
         resolvents.update(resolve(clause1, clause2))
     return resolvents
 
+# Unifier of a negated equality, if any
 def get_negative_equality_unifier(literal: Formula):
     if not isinstance(literal, Negation):
         return None
@@ -70,6 +74,7 @@ def get_negative_equality_unifier(literal: Formula):
     eq = literal.right
     return unify(eq.left, eq.right)
 
+# Remove a negated equality whose sides unify
 def equality_resolution(clause):
     if not isinstance(clause, Clause):
         raise TypeError("clause must be of type Clause")

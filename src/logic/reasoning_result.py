@@ -7,6 +7,7 @@ from src.models.formulas import Formula,PredicateOrProposition
 from src.models.extension import Extension
 from src.models.default_rule import DefaultRule 
 
+# Outcome of a proof search
 @dataclass(frozen=True)
 class ProofResult:
     success: bool | None
@@ -32,6 +33,7 @@ class ProofResult:
         object.__setattr__(self, "proof_steps", proof_steps)
 
 
+# Outcome of computing the extensions of a theory
 @dataclass(frozen=True)
 class ReasoningResult:
     extensions: tuple
@@ -85,6 +87,7 @@ class ReasoningResult:
         return len(self.extensions) > 0
 
 
+# How a formula relates to the extensions
 class ConsequenceClassification(Enum):
     SKEPTICAL = "SKEPTICAL"
     CREDULOUS = "CREDULOUS"
@@ -92,6 +95,7 @@ class ConsequenceClassification(Enum):
     NO_EXTENSIONS = "NO_EXTENSIONS"
 
 
+# Classification of a formula with its supporting and rejecting extensions
 @dataclass(frozen=True)
 class ConsequenceResult:
     formula: Formula
@@ -134,6 +138,7 @@ class ConsequenceResult:
         object.__setattr__(self, "rejecting_extensions", rejecting)
 
 
+# Outcome of a consistency check
 @dataclass(frozen=True)
 class ConsistencyResult:
     is_consistent: bool | None
@@ -161,6 +166,7 @@ class ConsistencyResult:
 
             object.__setattr__(self, "contradiction", contradiction)
 
+# One iteration step in building an extension
 @dataclass(frozen=True)
 class ExtensionIterationTrace:
     iteration: int
@@ -192,6 +198,7 @@ class ExtensionIterationTrace:
         object.__setattr__(self, "intermediate_set", intermediate)
 
 
+# Full trace of how an extension was built
 @dataclass(frozen=True)
 class ExtensionTrace:
     initial_facts: frozenset
@@ -217,6 +224,7 @@ class ExtensionTrace:
 
 
 
+# Outcome of validating an extension
 @dataclass(frozen=True)
 class ValidationResult:
     is_valid: bool | None

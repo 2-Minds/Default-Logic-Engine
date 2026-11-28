@@ -41,6 +41,7 @@ PAGE_PAD = 36
 FONTS = {}
 
 
+# Choose the first available font
 def _pick(available, candidates, fallback):
     lowered = {name.lower(): name for name in available}
     for name in candidates:
@@ -49,6 +50,7 @@ def _pick(available, candidates, fallback):
     return fallback
 
 
+# Set up the fonts used by the app
 def init_fonts(root):
     """Must be called once after the Tk root exists (needs the font list)."""
     available = set(tkfont.families(root))

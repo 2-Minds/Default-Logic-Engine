@@ -2,6 +2,7 @@ from src.models.formulas import PredicateOrProposition, Equality
 from src.models.terms import Variable, Constant, FunctionTerm, Term
 from src.logic.first_order.substitution import  apply_substitution, compose_substitutions
 
+# Check if a variable occurs inside a term
 def occurs_check(x, term):
     if not isinstance(term, Term):
         raise TypeError("Expected a term.")
@@ -9,6 +10,7 @@ def occurs_check(x, term):
         raise TypeError("Expected a variable.")
     return x in term.get_variables()
 
+# Solve a list of term equations and return a unifier or None
 def unify_equations(equations):
     if not isinstance(equations, list):
         raise TypeError("Expected a list of equations.")
@@ -47,11 +49,13 @@ def unify_equations(equations):
 
     return substitution
 
+# Unify two terms
 def unify(term1, term2):
     if not isinstance(term1, Term) or not isinstance(term2, Term):
         raise TypeError("Expected two terms.")
     return unify_equations([(term1, term2)])
 
+# Unify two atomic formulas
 def unify_atoms(atom1, atom2):
     if not (isinstance(atom1, PredicateOrProposition) and isinstance(atom2, PredicateOrProposition)):
         if not (isinstance(atom1, Equality) and isinstance(atom2, Equality)):

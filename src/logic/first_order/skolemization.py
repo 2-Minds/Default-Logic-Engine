@@ -113,7 +113,7 @@ class Skolemizer:
         while f"skolem_{index}" in used_names:
             index += 1
 
-        name = f"skolem_{index}"
+        name = f"Skolem_{index}"
         used_names.add(name)
 
         return name

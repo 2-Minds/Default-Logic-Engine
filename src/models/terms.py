@@ -1,3 +1,4 @@
+# Base class for terms
 class Term:
     def to_string(self):
         raise NotImplementedError
@@ -50,6 +51,7 @@ class Term:
         if case == "upper" and not name[0].isupper():
             raise ValueError(f"{symbol_type} name must start with an uppercase letter")
 
+# A variable term
 class Variable(Term):
     def __init__(self, name):
         Term.validate_name(name, "Variable", "lower")
@@ -85,6 +87,7 @@ class Variable(Term):
     def __repr__(self):
         return f'Variable({self.name!r})'
 
+# A constant term
 class Constant(Term):
     def __init__(self, name):
         Term.validate_name(name, "Constant", "upper")
@@ -116,6 +119,7 @@ class Constant(Term):
     def __repr__(self):
         return f'Constant({self.name!r})'
 
+# A function symbol applied to arguments
 class FunctionTerm(Term):
     def __init__(self, name, arguments):
         Term.validate_name(name, "FunctionTerm", "lower")

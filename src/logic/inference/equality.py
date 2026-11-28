@@ -1,6 +1,7 @@
 from src.models.formulas import PredicateOrProposition, Equality, Formula, Binary, Negation, Quantifier
 from src.models.terms import FunctionTerm, Variable, Constant, Term
 
+# Put both sides of an equality in a fixed order
 def orient_equality(equality):
     if not isinstance(equality, Equality):
         raise TypeError("Expected an Equality object")
@@ -18,11 +19,13 @@ def orient_equality(equality):
         return Equality(right, left)
     return equality
 
+# Check if two terms are exactly the same
 def are_terms_identical(term1, term2):
     if not isinstance(term1, Term) or not isinstance(term2, Term):
         raise TypeError("Expected two Term objects")
     return term1 == term2
 
+# Replace the left side of an equality by its right side
 def apply_equality_substitution(formula, equality):
     if not isinstance(formula, (Formula, Term)):
         raise TypeError("Expected a Formula or a Term object")

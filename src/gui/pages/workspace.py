@@ -7,11 +7,13 @@ from src.gui.pages.panels import DefaultsPanel, FactsPanel, TheoryAdapter
 from src.gui.widgets import Btn, Card, Field, lbl
 
 
+# Main page for working on the theory
 class WorkspacePage(Page):
     key = "workspace"
     nav_number = "01"
     nav_label = "Theory workspace"
 
+    # Build the page widgets
     def build(self, parent):
         theory = self.ws.current
         self.header(parent, "Build your theory", theory.name,
@@ -37,6 +39,7 @@ class WorkspacePage(Page):
     def _changed(self):
         self.app.data_changed(rebuild=True)
 
+    # Run the extension generation
     def generate(self):
         def done(result):
             self.app.go("results")

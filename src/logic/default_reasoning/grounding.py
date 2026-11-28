@@ -4,6 +4,7 @@ from src.models.theory import DefaultTheory
 from src.models.formulas import Formula
 from src.logic.first_order.term_universe import TermUniverse
 
+# Replace variables with ground terms in facts and defaults
 def ground_theory(theory, term_universe, max_depth):
     if not isinstance(term_universe, TermUniverse):
         raise TypeError("Expected a TermUniverse object")
@@ -26,6 +27,7 @@ def ground_theory(theory, term_universe, max_depth):
     return DefaultTheory(facts=grounded_facts, defaults=grounded_defaults, name=theory.name)
 
 
+# Generate all ground instances of a default
 def generate_default_instances(default, term_universe, max_depth):
     if not isinstance(default, DefaultRule):
         raise TypeError("Expected a DefaultRule object")
@@ -42,6 +44,7 @@ def generate_default_instances(default, term_universe, max_depth):
         generated_default_instances.add(apply_substitution_to_default(default, substitution))
     return generated_default_instances
 
+# Apply a ground substitution to a formula
 def ground_formula(formula, substitution):
     if not isinstance(formula, Formula):
         raise TypeError('formula must be a Formula')

@@ -8,7 +8,9 @@ from src.models.terms import *
 from src.semantics.first_order_interpretation import FirstOrderInterpretation
 from src.logic.reasoning_result import ExtensionTrace, ExtensionIterationTrace
 
+# Convert theories and their parts to and from saved data
 class TheorySerializer:
+    # Term to data
     def serialize_term(self, term):
         if not isinstance(term, (Variable, Constant, FunctionTerm)):
             raise TypeError("Expected a Term object")
@@ -21,6 +23,7 @@ class TheorySerializer:
                       "arguments": args}
         return {"type": type(term).__name__, "name": term.name}
 
+    # Data to term
     def deserialize_term(self, serialized_term):
         if not isinstance(serialized_term, dict):
             raise TypeError("Expected a dict object")
@@ -39,6 +42,7 @@ class TheorySerializer:
             return term_classes[serialized_term["type"]](serialized_term["name"], args)
         return term_classes[serialized_term["type"]](serialized_term["name"])
 
+    # Formula to data
     def serialize_formula(self, formula):
         if not isinstance(formula, Formula):
             raise TypeError("Expected a Formula object")
@@ -71,6 +75,7 @@ class TheorySerializer:
 
         raise TypeError("Unknown formula")
 
+    # Data to formula
     def deserialize_formula(self, serialized_formula):
         if not isinstance(serialized_formula, dict):
             raise TypeError("Expected a dict object")
@@ -110,6 +115,7 @@ class TheorySerializer:
         else:
             return formula_classes[serialized_formula["type"]]()
 
+    # Default rule to data
     def serialize_default(self, default):
         if not isinstance(default, DefaultRule):
             raise TypeError("Expected a DefaultRule object")
@@ -125,6 +131,7 @@ class TheorySerializer:
                 "conclusion": conclusion,
                 "name": default.name}
 
+    # Data to default rule
     def deserialize_default(self, serialized_default):
         if not isinstance(serialized_default, dict):
             raise TypeError("Expected a dict object")
@@ -140,6 +147,7 @@ class TheorySerializer:
                             conclusion=conclusion,
                             name=serialized_default["name"])
 
+    # Extension to data
     def serialize_extension(self, extension):
         if not isinstance(extension, Extension):
             raise TypeError("Expected an Extension object")
@@ -153,6 +161,7 @@ class TheorySerializer:
                 "formulas": formulas,
                 "applied_defaults": defaults}
 
+    # Data to extension
     def deserialize_extension(self, serialized_extension):
         if not isinstance(serialized_extension, dict):
             raise TypeError("Expected a dict object")
@@ -162,6 +171,7 @@ class TheorySerializer:
         defaults = {self.deserialize_default(default) for default in serialized_extension["applied_defaults"]}
         return Extension(formulas, defaults)
 
+    # Theory to data
     def serialize_theory(self, theory):
         if not isinstance(theory, DefaultTheory):
             raise TypeError("Expected a DefaultTheory object")
@@ -179,6 +189,7 @@ class TheorySerializer:
             "defaults": defaults
         }
 
+    # Data to theory
     def deserialize_theory(self, serialized_theory):
         if not isinstance(serialized_theory, dict):
             raise TypeError("Expected a dict object")
@@ -203,6 +214,7 @@ class TheorySerializer:
         theory.id = serialized_theory["id"]
         return theory
 
+    # Interpretation to data
     @staticmethod
     def serialize_interpretation(interpretation):
         if not isinstance(interpretation, FirstOrderInterpretation):
@@ -210,6 +222,7 @@ class TheorySerializer:
 
         return cloudpickle.dumps(interpretation)
 
+    # Data to interpretation
     @staticmethod
     def deserialize_interpretation(serialized_interpretation):
         if not isinstance(serialized_interpretation, bytes):
@@ -220,6 +233,7 @@ class TheorySerializer:
 
         return interpretation
 
+    # Extension trace to data
     def serialize_extension_trace(self, trace):
         if not isinstance(trace, ExtensionTrace):
             raise TypeError("Expected an ExtensionTrace object")
@@ -252,6 +266,7 @@ class TheorySerializer:
             "final_extension": self.serialize_extension(trace.final_extension)
         }
 
+    # Data to extension trace
     def deserialize_extension_trace(self, serialized_trace):
         if not isinstance(serialized_trace, dict):
             raise TypeError("Expected a dict object")

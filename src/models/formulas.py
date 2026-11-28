@@ -1,5 +1,6 @@
 from src.models.terms import Term, Variable
 
+# Base class for all formulas
 class Formula:
     def to_string(self):
         raise NotImplementedError
@@ -51,6 +52,7 @@ class Formula:
     def _freeze(self):
         object.__setattr__(self, "_frozen", True)
 
+# An atomic formula such as P(x) or P
 class PredicateOrProposition(Formula):
 
     def __init__(self, name, arguments):
@@ -106,6 +108,7 @@ class PredicateOrProposition(Formula):
         arguments = tuple(arg.substitute(substitution) for arg in self.arguments)
         return PredicateOrProposition(self.name, arguments)
 
+# Base class for formulas with a left and right side
 class Binary(Formula):
     operand_type = Formula
     operator = None
@@ -142,6 +145,7 @@ class Binary(Formula):
         Term.validate_substitution(substitution)
         return type(self)(self.left.substitute(substitution), self.right.substitute(substitution))
 
+# Base class for formulas with one operand
 class _Unary(Formula):
     operator = None
 
@@ -176,6 +180,7 @@ class _Unary(Formula):
         Term.validate_substitution(substitution)
         return type(self)(self.right.substitute(substitution))
 
+# Base class for quantified formulas
 class Quantifier(Formula):
     operator = None
 
@@ -271,6 +276,7 @@ class Quantifier(Formula):
 
         return type(self)(renamed_variables, substituted_body)
 
+# Base class for Truth and Falsity
 class BooleanConstant(Formula):
     def get_variables(self):
         return set()
@@ -294,6 +300,7 @@ class BooleanConstant(Formula):
         Term.validate_substitution(substitution)
         return self
 
+# Equality between two terms
 class Equality(Binary):
     operand_type = Term
     operator = '='
@@ -307,27 +314,35 @@ class Equality(Binary):
     def get_predicates_or_propositions(self):
         return set()
 
+# Not
 class Negation(_Unary):
     operator = "¬"
 
+# And
 class Conjunction(Binary):
     operator = "∧"
 
+# Or
 class Disjunction(Binary):
     operator = "∨"
 
+# Implies
 class Implication(Binary):
     operator = "→"
 
+# If and only if
 class Equivalence(Binary):
     operator = "↔"
 
+# Universal quantifier
 class ForAll(Quantifier):
     operator = "∀"
 
+# Existential quantifier
 class Exists(Quantifier):
     operator = "∃"
 
+# The constant true
 class Truth(BooleanConstant):
     def __init__(self):
         self._freeze()
@@ -335,6 +350,7 @@ class Truth(BooleanConstant):
     def to_string(self):
         return "⊤"
 
+# The constant false
 class Falsity(BooleanConstant):
     def __init__(self):
         self._freeze()

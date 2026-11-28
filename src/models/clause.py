@@ -8,6 +8,7 @@ from src.models.formulas import (
     Negation
 )
 
+# A clause is a set of literals joined by OR
 @dataclass(frozen=True)
 class Clause:
     literals: FrozenSet[Formula]
@@ -24,12 +25,14 @@ class Clause:
 
         object.__setattr__(self, "literals", literals)
 
+    # Apply a substitution to every literal
     def substitute(self, substitution):
         return Clause({
             literal.substitute(substitution)
             for literal in self.literals
         })
 
+    # Collect all variables in the clause
     def get_variables(self):
         variables = set()
         for literal in self.literals:

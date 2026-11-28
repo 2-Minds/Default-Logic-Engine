@@ -5,12 +5,14 @@ from datetime import datetime
 from src.storage.theory_history import TheoryVersion
 from src.storage.theory_serializer import TheorySerializer
 
+# Save and load theory versions from disk
 class HistoryRepository:
     def __init__(self, storage_dir="storage/history", serializer=None):
         self.storage_dir = storage_dir
         os.makedirs(self.storage_dir, exist_ok=True)
         self.serializer = serializer if serializer is not None else TheorySerializer()
 
+    # Write a version to a file
     def save_version(self, version):
         if not isinstance(version, TheoryVersion):
             raise TypeError("version must be of type TheoryVersion")
@@ -41,6 +43,7 @@ class HistoryRepository:
             json.dump(data, file, indent=4)
         return filepath
 
+    # Load one version by id
     def get_version(self, version_id):
         if not isinstance(version_id, str) or not version_id.strip():
             raise ValueError("Version ID cannot be empty")
@@ -54,6 +57,7 @@ class HistoryRepository:
                     raise ValueError(f"Version file '{filename}' contains invalid JSON.")
         raise FileNotFoundError(f"Version '{version_id}' does not exist")
 
+    # List all versions of one theory
     def get_theory_history(self, theory_id):
         if not isinstance(theory_id, str) or not theory_id.strip():
             raise ValueError("Theory ID cannot be empty")
@@ -69,6 +73,7 @@ class HistoryRepository:
                     raise ValueError(f"Version file '{filename}' contains invalid JSON.")
         return sorted(versions, key=lambda version: version.timestamp)
 
+    # List the versions of all theories
     def get_all_history(self):
         versions = []
         for filename in os.listdir(self.storage_dir):
@@ -81,6 +86,7 @@ class HistoryRepository:
                     raise ValueError(f"Version file '{filename}' contains invalid JSON.")
         return sorted(versions, key=lambda version: version.timestamp)
 
+    # Delete a version file
     def delete_version(self, version_id):
         if not isinstance(version_id, str) or not version_id.strip():
             raise ValueError("Version ID cannot be empty")
@@ -92,6 +98,7 @@ class HistoryRepository:
                 return
         raise FileNotFoundError(f"Version '{version_id}' does not exist")
 
+    # Rebuild a version from saved data
     def deserialize_version(self, data):
         if not isinstance(data, dict):
             raise TypeError("Version data must be a dictionary")
@@ -124,5 +131,6 @@ class HistoryRepository:
 
         return version
 
+    # Return a saved version to restore
     def restore_version(self, version_id):
         return #after services

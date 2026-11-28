@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from enum import Enum
 
+# Kinds of tokens the tokenizer produces
 class TokenType(Enum):
     IDENTIFIER = "IDENTIFIER"
 
@@ -28,12 +29,14 @@ class TokenType(Enum):
     COLON = "COLON"
     SLASH = "SLASH"
 
+# A single token with its type, text and position
 @dataclass(frozen=True)
 class Token:
     type: TokenType
     value: str
     position: int
 
+# Split the input text into tokens
 class Tokenizer:
     symbol_to_math_symbol = {
         "~": "¬",
@@ -105,6 +108,7 @@ class Tokenizer:
             return self.source[self.position + 1  : self.position + i + 1]
         return None
 
+    # Skip spaces between tokens
     def _skip_whitespace(self):
         skipped = False
         while self.current_char is not None and self.current_char.isspace():
@@ -112,6 +116,7 @@ class Tokenizer:
             skipped = True
         return skipped
 
+    # Read a name (letters, digits, underscore)
     def _read_identifier(self):
         if self.current_char is None or not self.current_char.isalpha():
             raise SyntaxError("Invalid identifier")
@@ -126,6 +131,7 @@ class Tokenizer:
 
         return identifier
 
+    # Read an operator or symbol
     def _read_operator(self):
         if self._peek(2) is not None:
             symbol = self.current_char + self._peek(2)
@@ -153,6 +159,7 @@ class Tokenizer:
 
         return None
 
+    # Convert the whole input into a list of tokens
     def tokenize(self):
         if self.tokens: return self.tokens
         while self.current_char is not None:
@@ -180,6 +187,7 @@ class Tokenizer:
         self.tokens.append(Token(TokenType.EOF, "", self.position))
         return self.tokens
 
+    # Return the current token and move forward
     def next_token(self):
         if not self.tokens: self.tokenize()
         r = self.tokens[self.token_cursor]
@@ -187,13 +195,16 @@ class Tokenizer:
             self.token_cursor += 1
         return r
 
+    # Look ahead at a token without consuming it
     def peek_token(self, i):
         if not self.tokens: self.tokenize()
         return self.tokens[self.token_cursor + i]
 
+    # Check the type of the current token
     def match(self, expected_type):
         return self.peek_token(0).type == expected_type
 
+    # Consume the current token or raise a syntax error
     def consume(self,expected_type):
         if self.match(expected_type):
             return self.next_token()

@@ -4,6 +4,7 @@ from src.models.formulas import Negation
 from src.models.clause import Clause
 from src.logic.first_order.unification import unify_atoms
 
+# Find pairs of literals that can be unified
 def find_unifiable_literals(clause):
     if not isinstance(clause, Clause):
         raise TypeError("a clause must be a Clause Object")
@@ -21,6 +22,7 @@ def find_unifiable_literals(clause):
                 unifiable_literals[(literal1, literal2)] = substitution
     return unifiable_literals
 
+# Merge unifiable literals of a clause
 def factor(clause):
     if not isinstance(clause, Clause):
         raise TypeError("a clause must be a Clause Object")
@@ -30,6 +32,7 @@ def factor(clause):
         factors.add(clause.substitute(substitution))
     return factors
 
+# Generate all factors of a clause
 def generate_factors(clause):
     if not isinstance(clause, Clause):
         raise TypeError("a clause must be a Clause Object")

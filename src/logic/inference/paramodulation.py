@@ -7,6 +7,7 @@ from src.logic.first_order.unification import unify
 from src.logic.first_order.substitution import apply_substitution_to_clause
 from src.logic.first_order.standardization import standardize_apart_clauses
 
+# Find positions in a term where the subterm unifies
 def find_replacement_positions(term, subterm):
     if not isinstance(term, Term):
         raise TypeError("term must be of type Term")
@@ -27,6 +28,7 @@ def find_replacement_positions(term, subterm):
     return positions
 
 
+# Replace the subterm at a position
 def replace_subterm(term, position, replacement):
     if not isinstance(term, Term):
         raise TypeError("term must be of type Term")
@@ -49,6 +51,7 @@ def replace_subterm(term, position, replacement):
     arguments[index] = replace_subterm(arguments[index], position[1:], replacement)
     return FunctionTerm(term.name, tuple(arguments))
 
+# Find matching positions inside a literal
 def find_literal_term_positions(literal, subterm):
     if not isinstance(literal, Formula):
         raise TypeError("literal must be a Formula object")
@@ -73,6 +76,7 @@ def find_literal_term_positions(literal, subterm):
 
     return positions
 
+# Replace a term at a position inside a literal
 def replace_literal_term(literal, position, replacement):
     if not isinstance(literal, Formula):
         raise TypeError("literal must be of type Formula")
@@ -120,6 +124,7 @@ def replace_literal_term(literal, position, replacement):
         return Equality(left, right)
     return literal
 
+# Use an equality clause to rewrite a target clause
 def paramodulate(equality_clause, target_clause):
     if not isinstance(equality_clause, Clause):
         raise TypeError("equality_clause must be of a Clause Object")
@@ -150,6 +155,7 @@ def paramodulate(equality_clause, target_clause):
                         all_clauses.add(Clause(new_literals))
     return all_clauses
 
+# Generate all paramodulants from a set of clauses
 def generate_paramodulants(clauses):
     if not isinstance(clauses, (list, tuple, set, frozenset)):
         raise TypeError("clauses must be a collection")

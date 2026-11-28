@@ -4,6 +4,7 @@ from datetime import datetime
 
 from src.storage.theory_serializer import TheorySerializer
 
+# Save and load theories as files
 class TheoryRepository:
 
     def __init__(self, storage_dir="storage/saved_theories", serializer=None):
@@ -13,6 +14,7 @@ class TheoryRepository:
         self.storage_dir = storage_dir
         os.makedirs(self.storage_dir, exist_ok=True)
 
+    # Build the full path of a saved theory
     def _get_filepath(self, filename):
         if not isinstance(filename, str) or not filename.strip():
             raise ValueError("Filename cannot be empty.")
@@ -27,6 +29,7 @@ class TheoryRepository:
             filename += ".json"
         return os.path.join(self.storage_dir, filename)
 
+    # Save a theory to a file
     def save_theory(
         self,
         theory,
@@ -60,6 +63,7 @@ class TheoryRepository:
         except FileExistsError:
             raise FileExistsError(f"Theory file '{filepath}' already exists.")
 
+    # Load a theory from a file
     def load_theory(self, filepath):
         filepath = self._get_filepath(filepath)
 
@@ -94,6 +98,7 @@ class TheoryRepository:
 
         return theory, created_at, interpretations, extensions, traces
 
+    # Delete a saved theory
     def delete_theory(self, filepath):
         filepath = self._get_filepath(filepath)
 
@@ -102,9 +107,11 @@ class TheoryRepository:
         except FileNotFoundError:
             raise FileNotFoundError(f"Theory file '{filepath}' does not exist.")
 
+    # List the saved theories
     def list_saved_theories(self):
         return [f for f in os.listdir(self.storage_dir)
             if f.lower().endswith(".json")]
 
+    # Check if a saved theory exists
     def theory_exists(self, filepath):
         return os.path.isfile(self._get_filepath(filepath))

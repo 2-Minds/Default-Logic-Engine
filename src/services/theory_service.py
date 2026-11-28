@@ -11,6 +11,7 @@ from src.models.default_rule import DefaultRule
 from src.semantics.first_order_interpretation import FirstOrderInterpretation
 from src.logic.reasoning_result import ReasoningResult
 
+# Create and edit theories and keep their history
 class TheoryService:
 
     def __init__(self):
@@ -23,6 +24,7 @@ class TheoryService:
         theory = DefaultTheory(name=name)
         return theory
 
+    # Apply a change and record it in the history
     def _modify_theory(self, theory, modification):
         context = self._persistence.get(theory.id)
         if context is None:
@@ -58,6 +60,7 @@ class TheoryService:
         context["created_at"] = new_created_at
         return result
 
+    # Parse and add a fact
     def add_fact(self, theory, formula_text):
         if not isinstance(theory, DefaultTheory):
             raise TypeError("Expected a DefaultTheory object")
@@ -86,6 +89,7 @@ class TheoryService:
             return
         self._modify_theory(theory, lambda: theory.remove_fact(formula))
 
+    # Parse and add a default rule
     def add_default(self, theory, default_text):
         if not isinstance(theory, DefaultTheory):
             raise TypeError("Expected a DefaultTheory object")
@@ -113,6 +117,7 @@ class TheoryService:
             return
         self._modify_theory(theory, lambda: theory.remove_default(default))
 
+    # Validate the theory
     def validate_theory(self, theory):
         if not isinstance(theory, DefaultTheory):
             raise TypeError("Expected a DefaultTheory object")
@@ -128,6 +133,7 @@ class TheoryService:
         self._persistence.pop(theory.id, None)
         theory.clear()
 
+    # Restore the theory to an earlier version
     def restore_version(
             self,
             current_theory,
@@ -208,6 +214,7 @@ class TheoryService:
             restored_traces.copy()
         )
 
+    # Store a named interpretation in the theory
     def add_interpretation(self, theory, name, interpretation):
         if not isinstance(theory, DefaultTheory):
             raise TypeError("Expected a DefaultTheory object")
@@ -266,6 +273,7 @@ class TheoryService:
             raise TypeError("Expected a DefaultTheory object")
         return self._interpretations.get(theory.id, {}).copy()
 
+    # Save the theory to a file
     def save_theory(self, theory, created_at, repository, filepath, extensions=None, traces=None, history_repository=None):
         if not isinstance(theory, DefaultTheory):
             raise TypeError("Expected a DefaultTheory object")
@@ -287,6 +295,7 @@ class TheoryService:
             "created_at": created_at
         }
 
+    # Load a theory from a file
     def load_theory(self, repository, filepath, history_repository=None):
         if history_repository is None:
             raise ValueError("HistoryRepository is required")
@@ -305,6 +314,7 @@ class TheoryService:
         }
         return theory, created_at, interpretations, extensions, traces
 
+    # Store the latest reasoning result
     def register_reasoning_result(self, theory, result):
         if not isinstance(theory, DefaultTheory):
             raise TypeError("Expected a DefaultTheory object")
@@ -314,6 +324,7 @@ class TheoryService:
         self._extensions[theory.id] = list(result.extensions)
         self._traces[theory.id] = list(result.traces)
 
+    # Drop stored results after the theory changes
     def _invalidate_reasoning_results(self, theory):
         self._extensions.pop(theory.id, None)
         self._traces.pop(theory.id, None)

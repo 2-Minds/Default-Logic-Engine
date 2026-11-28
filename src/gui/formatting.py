@@ -4,6 +4,7 @@ from datetime import datetime, date, timedelta
 from src.models.formulas import Truth
 
 
+# Remove one pair of outer parentheses
 def strip_outer_parens(text: str) -> str:
     """'(¬P(a))' -> '¬P(a)'. Only strips a pair that really wraps the whole text."""
     text = text.strip()
@@ -24,10 +25,12 @@ def strip_outer_parens(text: str) -> str:
     return text
 
 
+# Format a formula for display
 def fmt_formula(formula) -> str:
     return strip_outer_parens(formula.to_string())
 
 
+# Format a default rule for display
 def fmt_default(rule) -> str:
     """Prerequisite : justification, justification / conclusion"""
     prerequisite = "" if isinstance(rule.prerequisite, Truth) else fmt_formula(rule.prerequisite)
@@ -37,11 +40,13 @@ def fmt_default(rule) -> str:
     return f"{head} / {conclusion}"
 
 
+# Choose singular or plural by count
 def plural(count: int, singular: str, plural_form: str = None) -> str:
     plural_form = plural_form or singular + "s"
     return f"{count} {singular if count == 1 else plural_form}"
 
 
+# Format a duration in seconds
 def fmt_ms(seconds: float) -> str:
     ms = seconds * 1000
     if ms < 1:
@@ -55,6 +60,7 @@ def fmt_clock(moment: datetime) -> str:
     return moment.strftime("%H:%M")
 
 
+# Format a time relative to now
 def fmt_when(moment: datetime, now: datetime = None) -> str:
     """'10:42' today, 'Yesterday, 16:08', '24 Nov, 09:15' otherwise."""
     now = now or datetime.now()
@@ -81,5 +87,6 @@ def fmt_long_date(moment: date) -> str:
 SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
 
 
+# Convert a number to subscript digits
 def subscript(number: int) -> str:
     return "".join(SUBSCRIPTS[int(d)] for d in str(number))
