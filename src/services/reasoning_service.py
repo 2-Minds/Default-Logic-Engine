@@ -7,19 +7,30 @@ from src.logic.consistency import check_theory_consistency
 from src.logic.default_reasoning.extension_validator import validate_extension
 from src.logic.logical_entailment import LogicalEntailment
 from src.logic.default_reasoning.consequence_checker import is_credulously_entailed, is_skeptically_entailed
+from src.logic.inference.proof_search import  ProofSearch
 
 class ReasoningService:
-    def __init__(self):
+    def __init__(self,max_iterations=300, max_generated_clauses=1500, time_limit_seconds=1.5):
         self._last_results = {}
+        self.reasoning = LogicalEntailment(
+            proof_search=ProofSearch(
+                max_iterations=max_iterations,
+                max_generated_clauses=max_generated_clauses,
+                time_limit_seconds=time_limit_seconds
+            )
+        )
 
     def check_consistency(self, theory):
-        return check_theory_consistency(theory)
+        if not isinstance(theory, DefaultTheory):
+            raise TypeError("Expected a DefaultTheory object")
+        return check_theory_consistency(theory.get_facts(), reasoning=self.reasoning)
+
 
     def calculate_extensions(self, theory):
         if not isinstance(theory, DefaultTheory):
             raise TypeError("Expected a DefaultTheory object")
         start = time.perf_counter()
-        results = generate_extensions_with_traces(theory)
+        results = generate_extensions_with_traces(theory,reasoning=self.reasoning)
         extensions = tuple(extension for extension, _ in results)
         traces = tuple(trace for _, trace in results)
         execution_time = time.perf_counter() - start
@@ -42,11 +53,11 @@ class ReasoningService:
             raise TypeError("Expected a DefaultTheory object")
         if not isinstance(extensions, (list, tuple, set)):
             raise TypeError("Extensions must be a collection")
-        return [validate_extension(theory, extension) for extension in extensions]
+        return [validate_extension(theory, extension,reasoning=self.reasoning) 
+                for extension in extensions]
 
     def check_classical_entailment(self, theory, formula):
-        entailment = LogicalEntailment()
-        return entailment.entails_with_proof(theory, formula)
+        return self.reasoning.entails_with_proof(theory, formula)
 
     def check_credulous_consequence(self, extensions, formula):
         return is_credulously_entailed(formula, extensions)
