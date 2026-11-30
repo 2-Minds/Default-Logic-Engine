@@ -105,6 +105,9 @@ def rename_bound_variables(formula, used_variables=None, reserved_variables=None
         )
         return type(formula)(left, right), used_variables
 
+    #bound variables are the past quantifiers bound variables
+    #reserved variables are the renamed variables name that are in the parts of the formula we've seen
+    #used variables are all the variables
     if isinstance(formula, Quantifier):
         substitution = {}
         for variable in formula.variables:

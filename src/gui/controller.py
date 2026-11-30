@@ -375,8 +375,8 @@ class Workspace:
         while any((t.name or "") == name for t in self.entries.values()):
             n += 1
             name = f"The Nixon diamond {n}"
-        theory = self.create_theory(name, "nixon")
-        for text in ("Person(nixon)", "Quaker(nixon)", "Republican(nixon)"):
+        theory = self.create_theory(name)
+        for text in ("Person(Nixon)", "Quaker(Nixon)", "Republican(Nixon)"):
             self.add_fact(text)
         self.add_default("Quaker(x) : Peaceful(x) / Peaceful(x)", note="Quakers are normally peaceful")
         self.add_default("Republican(x) : ~Peaceful(x) / ~Peaceful(x)", note="Republicans are normally not peaceful")
